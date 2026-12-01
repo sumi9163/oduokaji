@@ -1,0 +1,622 @@
+/* ============================================================
+   远程聊天窗口
+   ------------------------------------------------------------
+   整体思路：一屏里只强调三件事 —— 我是谁（邮箱ID）、
+   发给谁（发消息卡）、收到了什么（消息列表）。
+   其余说明文字压成小字，别抢眼。
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* 带 hidden 的元素一律藏起来（下面有 display:flex 会把它顶掉，用 !important 兜底） */
+[hidden] { display: none !important; }
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  overflow: hidden;
+}
+
+/* ---------- 顶栏（无边框窗口，自己画一个） ---------- */
+#bar {
+  -webkit-app-region: drag;
+  flex: 0 0 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  background: rgba(255, 255, 255, .62);
+  border-bottom: 1px solid var(--line);
+}
+#title { font-weight: 700; font-size: 13px; letter-spacing: .02em; }
+#who {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink3);
+  font-size: 11px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#close {
+  -webkit-app-region: no-drag;
+  width: 28px; height: 28px;
+  border: 0; border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------- 两个页面的共同外壳 ---------- */
+section { flex: 1; overflow-y: auto; padding: 14px; }
+#setup { display: flex; flex-direction: column; gap: 12px; }
+/* 主界面不让整页滚：消息列表自己滚，页签和「收一次」那排钉在上面 */
+#main {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+/* ---------- 小图标统一尺寸 ---------- */
+.ic-slot {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+button .ic-slot { margin-right: 5px; font-size: 13px; }
+.cardHead .cIco {
+  flex: none;
+  width: 26px; height: 26px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  color: var(--accent-deep);
+  background: linear-gradient(135deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .16));
+}
+
+/* ---------- 首次设置：顶上那块「先绑定邮箱」 ---------- */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(255, 255, 255, .9), transparent 60%),
+    linear-gradient(120deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .14));
+  border: 1px solid rgba(138, 107, 181, .18);
+}
+.heroOrb {
+  flex: none;
+  width: 42px; height: 42px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bb5, #c58aa8);
+  box-shadow: 0 8px 18px rgba(138, 107, 181, .28);
+}
+.heroText { min-width: 0; }
+.heroText h2 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.heroText p { color: var(--ink2); font-size: 12px; line-height: 1.55; }
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px 14px;
+  box-shadow: 0 6px 22px rgba(90, 60, 120, .05);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cardHead h3 { font-size: 13px; font-weight: 700; }
+.cardHead .count { margin-left: auto; }
+
+/* 带标题的输入项 */
+.field { margin-top: 10px; }
+.field:first-of-type { margin-top: 0; }
+.field label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.field label .ic-slot { font-size: 13px; color: var(--accent); }
+
+.hint { color: var(--ink2); font-size: 12px; line-height: 1.6; margin-top: 8px; }
+.hint.tight { margin-top: 0; margin-bottom: 9px; }
+.hint.err { color: #b8545e; }
+.hint.ok { color: var(--good); }
+.hint .ic { vertical-align: -.16em; margin-right: 3px; }
+.hint .step { display: block; padding-left: 17px; position: relative; margin-top: 3px; }
+.hint .step::before { content: '·'; position: absolute; left: 5px; }
+.hint .step.bad { color: #b8545e; font-weight: 600; }
+/* 打勾/打叉也用 SVG 蒙版画，不依赖字体里的符号 */
+.hint .step.bad::before,
+.hint .step.good::before {
+  content: '';
+  left: 3px;
+  top: .5em;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.hint .step.good::before {
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+  color: var(--good);
+}
+
+/* 底下一句小提醒（小号邮箱那条） */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .5);
+  border: 1px dashed rgba(138, 107, 181, .26);
+  color: var(--ink2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.noteIco { flex: none; color: var(--accent2); font-size: 13px; margin-top: 2px; }
+
+/* ---------- 输入框 ---------- */
+.row { display: flex; gap: 8px; margin-top: 9px; }
+.row.btns { margin-top: 12px; }
+
+input[type=text], input[type=password] {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(108, 86, 128, .18);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  background: rgba(255, 255, 255, .78);
+  color: inherit;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+input::placeholder { color: #b3aab9; }
+input:hover { border-color: rgba(138, 107, 181, .3); }
+input:focus { background: #fff; }
+
+select {
+  flex: 0 1 auto;
+  max-width: 176px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid rgba(108, 86, 128, .18);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  background: rgba(255, 255, 255, .78);
+  color: inherit;
+  outline: none;
+}
+
+button {
+  height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button.ghost { background: rgba(255, 255, 255, .72); color: var(--ink2); }
+button:disabled { opacity: .5; cursor: default; }
+
+/* ---------- 我的邮箱ID：整窗最显眼的一条 ---------- */
+#idbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgba(255, 255, 255, .55), transparent 55%),
+    linear-gradient(120deg, rgba(138, 107, 181, .18), rgba(197, 138, 168, .16));
+  border: 1px solid rgba(138, 107, 181, .2);
+}
+.idAv {
+  flex: none;
+  width: 34px; height: 34px;
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bb5, #c58aa8);
+  box-shadow: 0 6px 14px rgba(138, 107, 181, .26);
+}
+.idText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.idText .idLabel { color: var(--ink2); font-size: 10px; letter-spacing: .06em; }
+#myId {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-deep);
+  word-break: break-all;
+  line-height: 1.35;
+}
+#idbar button {
+  height: 27px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  flex: none;
+}
+#idbar button .ic-slot { font-size: 12px; margin-right: 4px; }
+
+/* ---------- 发消息卡片：压扁一点，把地方让给消息列表 ---------- */
+.card.compose { flex: none; padding: 11px 12px 12px; }
+.card.compose .row { margin-top: 7px; }
+.card.compose .row:first-child { margin-top: 0; }
+.card.compose .hint { margin-top: 7px; }
+.card.compose .hint:empty { display: none; }
+.card.compose button { flex: none; }
+.card.compose #addFriend { padding: 0 10px; }
+
+/* ---------- 好友列表：平时折叠成一行 ---------- */
+.friCard {
+  flex: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  margin: 0;
+  box-shadow: 0 6px 22px rgba(90, 60, 120, .05);
+}
+.friCard > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  transition: background .18s;
+}
+.friCard > summary::-webkit-details-marker { display: none; }
+.friCard > summary:hover { background: rgba(255, 255, 255, .55); }
+.friCard .sumText { flex: none; }
+.friCard .sumHint {
+  margin-left: auto;
+  color: var(--ink3);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.friCard[open] .sumHint { display: none; }
+.friCard[open] > summary { border-radius: 14px 14px 0 0; border-bottom: 1px solid var(--line); }
+.friCard .friBody { padding: 10px 12px 12px; }
+.friCard .friBody .row { margin-top: 0; }
+
+/* ---------- 收件箱 / 发件箱 页签 ---------- */
+#mailbar { flex: none; display: flex; align-items: center; gap: 8px; }
+#tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(108, 86, 128, .07);
+}
+#tabs .tab {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+#tabs .tab:hover { color: var(--ink); }
+#tabs .tab.on {
+  background: #fff;
+  color: var(--accent-deep);
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .12);
+}
+#tabs .tab .ic-slot { margin-right: 5px; }
+#tabs .tab span[id] {
+  display: inline-block;
+  min-width: 17px;
+  margin-left: 3px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .16);
+  color: var(--accent-deep);
+  font-size: 10px;
+  line-height: 16px;
+  vertical-align: 1px;
+}
+#tabs .tab.on span[id] { background: rgba(138, 107, 181, .18); }
+
+/* 「收一次 / 已读 / 清空」跟页签同一行，窄窗口下只剩图标 */
+#acts { flex: none; display: flex; gap: 4px; }
+#acts .ghost {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 11px;
+  border-radius: 9px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink3);
+}
+#acts .ghost .ic-slot { margin: 0; font-size: 14px; }
+#acts .ghost .t { display: none; }
+#acts .ghost:hover {
+  color: var(--accent-deep);
+  background: rgba(255, 255, 255, .8);
+  border-color: var(--line);
+}
+@media (min-width: 440px) {
+  #acts .ghost { width: auto; padding: 0 9px; }
+  #acts .ghost .ic-slot { margin-right: 4px; }
+  #acts .ghost .t { display: inline; }
+}
+
+/* ---------- 消息列表：占满剩下的高度，自己滚 ---------- */
+#list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+#list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 5px;
+  padding: 10px 11px;
+  background: rgba(255, 255, 255, .7);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+#list li:hover {
+  background: rgba(255, 255, 255, .9);
+  border-color: rgba(138, 107, 181, .24);
+  box-shadow: 0 4px 14px rgba(90, 60, 120, .06);
+}
+/* 左边那枚「首字头像」 */
+#list li::before {
+  content: attr(data-initial);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-deep);
+  background: linear-gradient(135deg, rgba(138, 107, 181, .18), rgba(197, 138, 168, .18));
+  border: 1px solid rgba(138, 107, 181, .16);
+}
+/* 发出去的用暖色，一眼分清收发 */
+#list li.out::before {
+  color: #a5647f;
+  background: linear-gradient(135deg, rgba(197, 138, 168, .2), rgba(197, 138, 168, .1));
+  border-color: rgba(197, 138, 168, .24);
+}
+#list li.unread {
+  background: #fff;
+  border-color: rgba(138, 107, 181, .32);
+  box-shadow: 0 4px 16px rgba(138, 107, 181, .1);
+}
+#list li.unread::before {
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bb5, #a97bb2);
+  border-color: transparent;
+}
+#list .top {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#list .who2 {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#list .who2.to { color: #a5647f; font-weight: 600; }
+#list .time {
+  margin-left: auto;
+  color: var(--ink3);
+  font-size: 10.5px;
+  flex: none;
+  letter-spacing: .02em;
+}
+#list .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14);
+}
+#list .txt {
+  grid-column: 2;
+  color: var(--ink);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#list li.unread .txt { font-weight: 600; }
+
+/* 每条消息右上角的「删」 */
+#list .del {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink3);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity .15s, background .15s, color .15s;
+}
+#list li:hover .del { opacity: 1; }
+#list .del:hover { background: #f7e3e6; color: #c0545e; }
+
+/* 一条消息都没有时，列表整个让开，别跟空状态各占一半 */
+#list:empty { display: none; }
+
+/* 空列表：画个信箱，配一句人话 */
+#empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--ink3);
+}
+#empty::before {
+  content: '';
+  width: 34px; height: 34px;
+  background: rgba(138, 107, 181, .28);
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'/%3E%3Cpath d='M2.5 7.2L12 13l9.5-5.8'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'/%3E%3Cpath d='M2.5 7.2L12 13l9.5-5.8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* ---------- 好友列表 ---------- */
+.count {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: rgba(138, 107, 181, .12);
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+ul.fri { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+ul.fri li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .6);
+  transition: background .18s, border-color .18s;
+}
+ul.fri li:hover { background: #fff; border-color: rgba(138, 107, 181, .22); }
+ul.fri li.none {
+  justify-content: center;
+  color: var(--ink3);
+  font-size: 12px;
+  border-style: dashed;
+  padding: 12px 9px;
+  background: transparent;
+}
+ul.fri .fname {
+  font-weight: 700;
+  flex: 0 0 auto;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+ul.fri .faddr {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink3);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.mini {
+  height: 23px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(108, 86, 128, .08);
+  color: var(--ink2);
+  border-radius: 7px;
+}
+button.mini:hover { background: rgba(138, 107, 181, .14); color: var(--accent-deep); }
+button.mini.del:hover { background: #f7e3e6; color: #c0545e; }
+
+/* ---------- 自己画的弹窗（Electron 里 window.prompt/confirm 用不了） ---------- */
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(50, 36, 62, .32);
+}
+#modal .mbox {
+  width: 310px;
+  max-width: calc(100vw - 40px);
+  background: #fdfaf7;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+}
+#modal p { font-size: 13px; line-height: 1.65; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+#modal input { width: 100%; margin-bottom: 4px; }
+#modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#modal .mbtns button { height: 31px; padding: 0 16px; font-size: 13px; }
+
+/* 窄窗口下把按钮里的图标藏掉，字别挤成两行 */
+@media (max-width: 400px) {
+  button .ic-slot { display: none; }
+  #acts .ghost { padding: 0 8px; }
+}

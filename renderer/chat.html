@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>聊聊天</title>
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <!-- 背景柔光，和每日运势同一套 -->
+  <div id="aurora" aria-hidden="true"><i></i><i></i></div>
+
+  <header id="bar">
+    <span id="title">聊聊天</span>
+    <span id="state" class="chip local">本地陪聊</span>
+    <span class="spacer"></span>
+    <button id="clearBtn" class="mini" title="清空对话" data-icon="trash"></button>
+    <button id="setBtn" class="mini" title="聊天设置" data-icon="settings"></button>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <main id="log" aria-live="polite">
+    <!-- 第一次打开时的招呼 -->
+    <section id="welcome">
+      <div class="intro-orb-wrap">
+        <span class="ring"></span>
+        <span class="orbit o1"><b data-icon="sparkle"></b></span>
+        <span class="orbit o2"><b data-icon="star"></b></span>
+        <div class="intro-orb" data-icon="chat"></div>
+      </div>
+      <h2>我在呀～</h2>
+      <p>想聊什么都可以。没设置 AI 也能聊，只是回复固定一点。</p>
+      <p class="tiny">聊天记录只在这次打开期间保留，关掉窗口就清空。</p>
+      <div class="chips">
+        <button class="chipBtn" data-say="今天运势怎么样">今天运势怎么样</button>
+        <button class="chipBtn" data-say="我属什么">我属什么</button>
+        <button class="chipBtn" data-say="今天吃什么">今天吃什么</button>
+        <button class="chipBtn" data-say="陪我聊会儿">陪我聊会儿</button>
+      </div>
+    </section>
+  </main>
+
+  <footer id="composer">
+    <textarea id="input" rows="1" placeholder="想说什么…" autocomplete="off"></textarea>
+    <button id="sendBtn" title="发送" data-icon="send"></button>
+  </footer>
+
+  <!-- 聊天设置 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <h3>聊天设置</h3>
+      <p class="hint">不填也能聊，只是回复比较固定。钥匙只存在本机、加密保存，不发给别人。</p>
+      <label class="field">
+        <span>接口地址</span>
+        <input id="setUrl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>模型名</span>
+        <input id="setModel" type="text" placeholder="deepseek-chat" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>API 钥匙</span>
+        <input id="setKey" type="password" placeholder="留空表示不改" autocomplete="off">
+      </label>
+      <label class="chk"><input id="setOn" type="checkbox"> 启用 AI</label>
+      <p id="setTip" class="tip"></p>
+      <div class="mbtns">
+        <button type="button" class="ghost" id="mCancel">取消</button>
+        <button type="button" class="ghost" id="mClearKey">清除钥匙</button>
+        <button type="button" id="mSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="chat.js"></script>
+</body>
+</html>

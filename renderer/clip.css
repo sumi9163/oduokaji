@@ -1,0 +1,263 @@
+/* ============================================================
+   剪贴板历史窗口
+   配色跟桌宠对齐：白底、天蓝点缀、圆角、软阴影
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* 通用颜色（--ink / --accent 等）统一放在 theme.css */
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* ===== 顶栏 ===== */
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  flex: none;
+}
+#title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+#close {
+  -webkit-app-region: no-drag;
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#close:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+/* ===== 搜索 + 筛选 ===== */
+#toolRow {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+#search {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .62);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+#search::placeholder { color: var(--ink-faint); }
+#search:focus {
+  border-color: var(--accent-soft);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14);
+}
+#tabs { display: flex; gap: 3px; flex: none; }
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .14s, color .14s;
+}
+.tab:hover { background: rgba(108, 86, 128, .07); color: var(--ink); }
+.tab.on { background: rgba(138, 107, 181, .14); color: var(--accent-deep); font-weight: 600; }
+
+/* ===== 列表 ===== */
+#list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  padding: 6px 8px;
+}
+#list::-webkit-scrollbar { width: 8px; }
+#list::-webkit-scrollbar-thumb {
+  background: rgba(108, 86, 128, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+#list::-webkit-scrollbar-thumb:hover { background: rgba(60, 45, 80, .2); }
+
+#list li {
+  position: relative;
+  padding: 8px 30px 8px 10px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .62);
+  cursor: pointer;
+  transition: background .14s, border-color .14s, transform .1s;
+}
+#list li:hover {
+  background: rgba(138, 107, 181, .1);
+  border-color: rgba(138, 107, 181, .4);
+}
+#list li:active { transform: scale(.99); }
+
+/* 文字：最多显示 4 行，超了省略 */
+#list li .txt {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 图片：缩略图，点开看大图 */
+#list li .thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 120px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .72);
+  cursor: zoom-in;
+}
+
+#list li .meta {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: .02em;
+}
+
+/* 右上角的小按钮组：存图 / 删除 */
+#list li .acts {
+  position: absolute;
+  top: 6px; right: 6px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity .12s;
+}
+#list li:hover .acts { opacity: 1; }
+#list li .acts button {
+  width: 20px; height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#list li .acts .save:hover { background: rgba(138, 107, 181, .16); color: var(--accent-deep); }
+#list li .acts .del:hover { background: rgba(192, 115, 107, .14); color: var(--danger); }
+
+#empty {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+  line-height: 1.7;
+}
+
+/* 复制成功的提示 */
+#list li.copied {
+  border-color: var(--accent);
+  background: rgba(138, 107, 181, .16);
+}
+#list li .flash {
+  position: absolute;
+  right: 10px; bottom: 8px;
+  font-size: 10px;
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+/* ===== 底部 ===== */
+#foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+#clear {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+#clear:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+/* ===== 看大图 ===== */
+#lightbox {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  background: rgba(50, 36, 62, .82);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  z-index: 50;
+}
+#lightbox.show { display: flex; }
+#bigimg {
+  max-width: 100%;
+  max-height: 74%;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 12px 32px rgba(30, 20, 40, .5);
+  object-fit: contain;
+}
+#bigmeta {
+  font-size: 11px;
+  color: rgba(255, 255, 255, .8);
+  letter-spacing: .02em;
+}
+#bighint {
+  font-size: 10px;
+  color: rgba(255, 255, 255, .45);
+}

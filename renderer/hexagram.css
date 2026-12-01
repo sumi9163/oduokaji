@@ -1,0 +1,418 @@
+/* ============================================================
+   起一卦窗口
+   ------------------------------------------------------------
+   跟每日运势一套配色，但更安静一点：这是让人停下来想一想的窗口。
+   不做红金、不闪不跳，卦爻是墨色线条。
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+:root {
+  --ink: #3c3546;
+  --ink2: #6f6679;
+  --ink3: #9b93a3;
+  --line: rgba(108, 86, 128, .12);
+  --card: rgba(255, 255, 255, .84);
+  --accent: #8a6bb5;
+  --moon: #7c8fc9;
+  --ease: cubic-bezier(.22, .8, .3, 1);
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  background: #faf5f1;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 背景柔光，纯装饰 */
+#aurora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+#aurora i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  opacity: .5;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+#aurora i:nth-child(1) { width: 220px; height: 220px; left: -70px; top: -50px; background: rgba(160, 175, 220, .45); }
+#aurora i:nth-child(2) { width: 190px; height: 190px; right: -60px; top: 28%; background: rgba(216, 186, 210, .42); animation-delay: -7s; }
+#aurora i:nth-child(3) { width: 240px; height: 240px; left: 18%; bottom: -110px; background: rgba(186, 208, 214, .4); animation-delay: -13s; }
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(14px, -18px, 0) scale(1.1); }
+}
+
+header#bar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 14px;
+  -webkit-app-region: drag;
+}
+#title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--ink2);
+}
+#title .t-ico { color: var(--moon); font-size: 13px; display: inline-flex; }
+#close {
+  -webkit-app-region: no-drag;
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 8px;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+#close:hover { background: rgba(108, 86, 128, .09); color: var(--ink); }
+
+main#page {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#banner {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--ink3);
+  padding: 5px 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .5);
+  border: 1px solid var(--line);
+}
+
+/* ---------- 还没起卦 ---------- */
+.intro { text-align: center; padding: 4px 0 2px; }
+.orb-wrap {
+  position: relative;
+  width: 92px; height: 92px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+}
+.orb-wrap .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(124, 143, 201, .38);
+  animation: spin 26s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.orb {
+  width: 62px; height: 62px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #fff, #e8edfa 62%, #d6deF2);
+  box-shadow: 0 6px 20px rgba(124, 143, 201, .22), inset 0 0 12px rgba(255, 255, 255, .9);
+  color: var(--moon);
+  font-size: 26px;
+  animation: breathe 4.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+.intro h2 { font-size: 15px; font-weight: 700; color: var(--ink); }
+.intro p {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink2);
+  padding: 0 6px;
+}
+.intro p.tiny { font-size: 11.5px; color: var(--ink3); margin-top: 5px; }
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.field > span { flex: 0 0 auto; font-size: 12px; color: var(--ink3); }
+.field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.field input::placeholder { color: #bdb6c4; }
+
+button {
+  font: inherit;
+  border: 0;
+  cursor: pointer;
+  transition: transform .18s var(--ease), box-shadow .2s, background .2s, color .2s;
+}
+button:disabled { opacity: .55; cursor: default; }
+
+.primary {
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #9a7cc4, #7c8fc9);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  box-shadow: 0 6px 18px rgba(124, 143, 201, .3);
+}
+.primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 24px rgba(124, 143, 201, .36); }
+.primary:active:not(:disabled) { transform: translateY(0) scale(.99); }
+
+.ghost {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.ghost:hover { background: #fff; color: var(--ink); }
+
+.privacy {
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink3);
+  padding: 0 4px;
+}
+
+/* ---------- 结果 ---------- */
+.stamp {
+  text-align: center;
+  padding: 2px 0 0;
+}
+.stamp-time {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  letter-spacing: .04em;
+}
+.stamp-sub { margin-top: 3px; font-size: 11.5px; color: var(--ink3); }
+
+.qbox {
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 13px;
+}
+.qbox .qk { font-size: 10.5px; color: var(--ink3); letter-spacing: .06em; }
+.qbox .qv { margin-top: 3px; font-size: 12.5px; font-weight: 600; line-height: 1.5; word-break: break-word; }
+
+.gua-wrap { display: flex; justify-content: center; padding: 4px 0; }
+.gua {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 22px;
+  box-shadow: 0 4px 18px rgba(90, 60, 120, .05);
+}
+.gua-lines {
+  display: flex;
+  flex-direction: column-reverse;   /* 第一爻画在最下面 */
+  gap: 7px;
+}
+.yao {
+  position: relative;
+  width: 84px;
+  height: 9px;
+  display: flex;
+  gap: 8px;
+}
+.yao i {
+  display: block;
+  height: 9px;
+  border-radius: 2px;
+  background: #4a4354;
+  flex: 1 1 auto;
+}
+.yao.yin i { flex: 0 0 34px; }
+.yao.yin { justify-content: space-between; }
+.yao.moving i { background: var(--accent); box-shadow: 0 0 8px rgba(138, 107, 181, .5); }
+.yao.moving::after {
+  content: '';
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-50%);
+}
+.gua-meta { display: flex; flex-direction: column; gap: 4px; }
+.gua-name { font-size: 19px; font-weight: 700; color: var(--ink); letter-spacing: .06em; }
+.gua-sub { font-size: 11.5px; color: var(--ink3); }
+
+/* ---------- 卦意 ---------- */
+.reading {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 15px;
+  box-shadow: 0 4px 16px rgba(90, 60, 120, .05);
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* 每条都带上 .reading 前缀，权重压得住后面 @media 里的收窄规则。 */
+.reading .rd-image { font-size: 12.5px; line-height: 1.85; color: var(--ink); }
+.reading .rd-fit {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--ink2);
+}
+/* 「此刻适合」做成一条竖线，比加粗更像在念一段话 */
+.reading .rd-k {
+  flex: 0 0 auto;
+  padding-left: 7px;
+  border-left: 2px solid rgba(138, 107, 181, .45);
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--accent);
+}
+.reading .rd-v { color: var(--ink); font-weight: 600; }
+.reading .rd-note {
+  margin-top: 3px;
+  padding-left: 9px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink3);
+}
+
+/* 倾向只分三档，配色也只是提个醒，不写「几颗星」 */
+.reading .rd-tone {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  line-height: 1.7;
+  font-weight: 600;
+}
+.reading .rd-tone[data-tone="顺"] { color: #4f8a77; }
+.reading .rd-tone[data-tone="平"] { color: #6b7fae; }
+.reading .rd-tone[data-tone="缓"] { color: #a97a4f; }
+
+.move-text {
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink3);
+  text-align: center;
+  padding: 0 4px;
+}
+
+.move-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+.move-box .mk { color: var(--ink3); font-size: 11px; }
+.move-box .mv { font-weight: 700; color: var(--accent); }
+.move-box .arrow { color: var(--ink3); font-size: 11px; display: inline-flex; }
+.move-box .changed { font-weight: 700; color: var(--ink2); }
+
+.btns { display: flex; gap: 10px; }
+.btns .ghost { flex: 0 0 auto; }
+.btns .primary { flex: 1 1 auto; }
+
+.foot { margin-top: auto; padding-top: 6px; }
+.foot .disc {
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--ink3);
+  text-align: center;
+  padding: 8px 6px;
+  border-top: 1px solid var(--line);
+}
+
+/* 还没起卦 / 结果这两块里的东西要竖着排、彼此留点空。
+   不写这一条的话，section 里全是普通块级元素，会一个贴着一个；
+   起卦按钮又是行内块，只有三个字那么宽，缩在左边一小颗。 */
+#ask, #result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: rise .42s var(--ease) backwards;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 窗口被拉到最矮（最小 440）时收一收：
+   月亮小一圈、段距紧一点，还没起卦那一屏就不会一打开就要往下滚。 */
+@media (max-height: 520px) {
+  .orb-wrap { width: 64px; height: 64px; margin-bottom: 8px; }
+  .orb { width: 44px; height: 44px; font-size: 19px; }
+  .intro { padding: 0; }
+  .intro h2 { font-size: 14px; }
+  .intro p { margin-top: 5px; line-height: 1.55; }
+  main#page { gap: 10px; padding-bottom: 14px; }
+
+  /* 结果这一屏东西多，窗口矮的时候把间距收一收，
+     「再起一卦 / 知道了」两个按钮才能留在画面里，不用往下滚 */
+  #ask, #result { gap: 8px; }
+  .gua { padding: 10px 16px; }
+  .gua-lines { gap: 5px; }
+  .yao, .yao i { height: 8px; }
+  .qbox, .move-box, .reading { padding: 7px 12px; }
+  .reading .rd-image, .reading .rd-fit { line-height: 1.7; }
+  .rd-tone { margin-top: 8px; padding-top: 7px; }
+  .move-text { line-height: 1.6; }
+  .privacy { line-height: 1.45; }
+  .foot .disc { padding: 4px 6px; line-height: 1.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

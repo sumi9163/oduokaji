@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>每周食谱</title>
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">每周食谱</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 翻周：上一周 / 本周 / 下一周 -->
+  <section id="hero">
+    <button id="prev" title="看上一周" data-icon="chevron-left"></button>
+    <div class="weekInfo">
+      <div class="weekTitle">
+        <span class="spark l" data-icon="sparkle"></span>
+        <span id="weekLabel">—</span>
+        <span class="spark r" data-icon="sparkle"></span>
+      </div>
+      <span id="weekSub"></span>
+      <div class="weekBar" title="这周填了几顿"><i id="weekFill"></i></div>
+    </div>
+    <button id="next" title="看下一周" data-icon="chevron-right"></button>
+    <div class="heroBtns">
+      <button id="backToday" class="ghost">回到本周</button>
+      <button id="clearWeek" class="danger" title="把这一周填的菜全删掉">清空本周</button>
+    </div>
+  </section>
+
+  <!-- 工具区：认菜单照片 + 到点报食谱 -->
+  <section id="tools">
+    <div id="importRow">
+      <button id="importBtn"><span class="ic-slot" data-icon="camera"></span>上传菜单照片</button>
+      <button id="snipBtn" class="ghost" title="截屏后框出菜单（也可以按 Win+Shift+S 再回来粘贴）"><span class="ic-slot" data-icon="crop"></span>截屏</button>
+      <button id="pasteBtn" class="ghost" title="把剪贴板里的图直接认出来（Ctrl+V 也行）"><span class="ic-slot" data-icon="clipboard"></span>粘贴</button>
+      <select id="canteenSel" title="照片上有好几个食堂时，午餐晚餐认哪一个"></select>
+      <span id="importTip">选文件 / 截屏 / 拖进来 / Ctrl+V，AI 认字自动填（早餐 + 选中的食堂）</span>
+    </div>
+
+    <div id="announceRow">
+      <span class="aLabel"><span class="ic-slot" data-icon="alarm"></span>到点报食谱</span>
+      <label class="aItem">
+        <input type="checkbox" id="annLunchOn">
+        <span>午餐</span>
+        <input type="time" id="annLunchTime" step="60">
+      </label>
+      <label class="aItem">
+        <input type="checkbox" id="annDinnerOn">
+        <span>晚餐</span>
+        <input type="time" id="annDinnerTime" step="60">
+      </label>
+      <span id="announceTip"></span>
+    </div>
+  </section>
+
+  <!-- 一周一张表：横着是周一到周日，竖着是早/中/晚 -->
+  <div id="gridWrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th class="corner"></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- 把图拖到窗口里时盖一层，告诉用户松手就行 -->
+  <div id="dropMask" hidden>
+    <div class="dropCard">
+      <span class="ic-slot" data-icon="image"></span>
+      <b>松手就认这张菜单</b>
+      <span>支持 png / jpg / webp / bmp</span>
+    </div>
+  </div>
+
+  <footer id="foot">
+    <span id="hint">点格子就能填 · <kbd>Enter</kbd> 保存 · <kbd>Esc</kbd> 取消 · 左右方向键翻周</span>
+  </footer>
+
+  <!-- 自己画的确认框。Electron 里 window.confirm 用不了（会直接报错），
+       清空这种删了就找不回来的事，得先问一句。 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <p id="mMsg"></p>
+      <div class="mbtns">
+        <button id="mCancel" class="ghost">取消</button>
+        <button id="mOk" class="danger">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="menu.js"></script>
+</body>
+</html>

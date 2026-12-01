@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>Agent 状态</title>
+<link rel="stylesheet" href="claude.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">Agent 状态</span>
+    <span id="barInfo">正在看…</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 四种状态各多少个，一眼看个大概 -->
+  <div id="summary">
+    <button class="sm" data-f="all"><b id="nAll">0</b><span>全部</span></button>
+    <button class="sm run" data-f="running"><b id="nRun">0</b><span>执行中</span></button>
+    <button class="sm ok" data-f="done"><b id="nOk">0</b><span>成功</span></button>
+    <button class="sm err" data-f="fail"><b id="nErr">0</b><span>失败</span></button>
+    <button class="sm ask" data-f="need"><b id="nAsk">0</b><span>待确认</span></button>
+  </div>
+
+  <main id="list"></main>
+
+  <footer id="foot">
+    <span id="hint">每秒自动刷新</span>
+    <button id="howto" class="ghost">怎么用</button>
+  </footer>
+
+  <!-- 说明：钩子怎么装、在哪看，别让人猜 -->
+  <div id="help" hidden>
+    <div class="help-box">
+      <h3>这个小窗口在做什么</h3>
+      <p><b>Claude</b>：看它自己登记的窗口清单，加上钩子写下的「干完了 / 出错了 / 要你确认」。钩子装在 <code>~/.claude/settings.json</code> 里。</p>
+      <p><b>Codex</b>：读它自己留的对话记录（<code>~/.codex/sessions</code>），从「这一轮开始 / 结束」里判断状态，不用改任何配置。</p>
+      <p>两边都只读本地文件，不联网、不开端口。</p>
+      <p>Codex 的「需要你确认」目前看不到 —— 它没把这一步写进本地记录，只能看到在干活、干完了、被中断。</p>
+      <button id="helpClose">知道啦</button>
+    </div>
+  </div>
+
+  <script src="claude.js"></script>
+</body>
+</html>

@@ -1,0 +1,796 @@
+/* ============================================================
+   「这次更新了什么」窗口
+   跟待办 / 起一卦同一套：暖米色底、淡紫点缀，配色全走 theme.css
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* ===== 顶栏 ===== */
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  flex: none;
+}
+#title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+#close {
+  -webkit-app-region: no-drag;
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#close:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+/* 整页一个滚动条：更新内容在上面，奇思妙想组在最下面。
+   不再分页签 —— 往下滚就到底，不用先切页再滚。 */
+#scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 14px;
+}
+
+/* ===== 当前版本（头一张大卡片） ===== */
+#hero {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 14px 4px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(125deg, rgba(169, 138, 208, .16), rgba(197, 138, 168, .13) 55%, rgba(214, 176, 138, .10));
+  border: 1px solid rgba(138, 107, 181, .18);
+  box-shadow: 0 6px 20px rgba(120, 90, 160, .09), inset 0 1px 0 rgba(255, 255, 255, .7);
+  animation: heroIn .5s var(--ease) both;
+}
+@keyframes heroIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 卡片里飘的几颗小星星 */
+.heroSp {
+  position: absolute;
+  display: flex;
+  color: #b79fd4;
+  opacity: 0;
+  pointer-events: none;
+  animation: heroTwinkle 3.2s ease-in-out infinite;
+}
+.heroSp-a { left: 12px; top: 10px; font-size: 10px; animation-delay: .1s; }
+.heroSp-b { right: 62px; top: 14px; font-size: 8px; animation-delay: 1.2s; color: #d3a7bd; }
+.heroSp-c { right: 14px; bottom: 10px; font-size: 9px; animation-delay: 2.1s; }
+@keyframes heroTwinkle {
+  0%, 100% { opacity: 0; transform: translateY(2px) scale(.6); }
+  45% { opacity: .95; transform: translateY(-2px) scale(1); }
+}
+
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.heroLabel {
+  font-size: 11px;
+  color: var(--ink2);
+  letter-spacing: .04em;
+}
+#nowVer {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  background: linear-gradient(100deg, #7a5fa8 10%, #b57f9c 55%, #7a5fa8 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: verFlow 7s ease-in-out infinite;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes verFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.heroHint {
+  font-size: 11px;
+  color: var(--ink3);
+  letter-spacing: .02em;
+}
+
+/* 右边那只小脑袋：轻轻上下点头，像在说「看看嘛」。
+   跟右键菜单顶上那块小牌子同一个做法 —— 这只宠物的脑袋是扁的
+   （头像图约 1.4:1），塞进正方形会把脸裁掉半张，所以框也做成横的。 */
+#heroPet {
+  flex: none;
+  width: 54px;
+  height: 40px;
+  border-radius: 13px;
+  object-fit: contain;
+  object-position: center bottom;
+  background: linear-gradient(150deg, #b096dc, #c79cc9);
+  box-shadow: 0 2px 7px rgba(93, 63, 138, .2), inset 0 1px 0 rgba(255, 255, 255, .32);
+  animation: petBob 3.4s ease-in-out infinite;
+}
+@keyframes petBob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-3px) rotate(1.5deg); }
+}
+
+/* ===== 版本列表 ===== */
+#list {
+  padding: 6px 14px 6px;
+}
+
+.ver { padding: 4px 0 2px; }
+.ver + .ver {
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+}
+
+/* 版本号那一行 */
+.verHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.verDot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgba(138, 107, 181, .28);
+  flex: none;
+}
+.ver.on .verDot {
+  background: linear-gradient(140deg, #a98ad0, #c58aa8);
+  box-shadow: 0 0 0 2.5px rgba(169, 138, 208, .2);
+  animation: dotPulse 2.2s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%, 100% { box-shadow: 0 0 0 2.5px rgba(169, 138, 208, .2); }
+  50% { box-shadow: 0 0 0 5px rgba(169, 138, 208, .1); }
+}
+/* 小标题：当前这一版写「这次多了这些」，旧版本写版本号 */
+.verLabel,
+.verNum {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.ver.on .verLabel { color: var(--accent-deep); }
+
+/* ===== 每条改动：一张小卡片 =====
+   左边一个圆角方块放图标，右边是文字。
+   进场动画错开一点点（--i 是序号），一张接一张往上冒。 */
+.ver ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+
+.it {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(138, 107, 181, .09);
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .04);
+  opacity: 0;
+  transform: translateY(9px) scale(.985);
+  transition: background .18s, box-shadow .18s, transform .18s, border-color .18s;
+}
+/* 用 backwards 而不是 both：动画放完就把样式交还给下面这条，
+   不然 forward 填充会一直压着 transform，鼠标放上去抬不起来 */
+.it.in {
+  opacity: 1;
+  transform: none;
+  animation: itIn .46s cubic-bezier(.3, 1.3, .55, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes itIn {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+/* 鼠标放上去轻轻抬一下，边框带一点紫 */
+.it:hover {
+  background: rgba(255, 255, 255, .92);
+  border-color: rgba(138, 107, 181, .2);
+  box-shadow: 0 5px 16px rgba(120, 90, 160, .1);
+  transform: translateY(-1px);
+}
+
+/* 图标小方块 */
+.itIco {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #8a6bb5;
+  background: linear-gradient(135deg, rgba(169, 138, 208, .2), rgba(197, 138, 168, .16));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.itIco-none { background: transparent; box-shadow: none; }
+
+/* 文字 */
+.itTxt {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* 最后一条（那句「吃掉绵绵冰」）单独暖一点，像是落款 */
+.it:last-child .itIco { color: #c08a5e; background: linear-gradient(135deg, rgba(224, 186, 140, .22), rgba(197, 138, 168, .16)); }
+
+/* ===== 页脚 ===== */
+#foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 14px 0;
+  padding: 9px 0 11px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink3);
+}
+.footIcon {
+  flex: none;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #c58aa8;
+}
+.footTxt { flex: 1; min-width: 0; }
+/* 一句话把人带到下面那块板上 —— 不然没人会想到「更新日志底下还有留言板」 */
+.goWish {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgba(138, 107, 181, .26);
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .1);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.goWish:hover { background: rgba(138, 107, 181, .18); }
+
+/* ============================================================
+   奇思妙想组（留言板）
+   ============================================================ */
+
+/* 这个窗口原本只有一颗关闭按钮，没有通用按钮样式。
+   留言板要用到主按钮 / 次要按钮，这里补一套底子。
+
+   特意用 :where() 把选择器权重压到 0：底子只定尺寸，颜色交给
+   theme.css 的通用规则和下面各条自己的规则。否则「#wish button」
+   这种带 id 的写法会把 .fbAct、#fbSend 自己的颜色全压掉。 */
+:where(#wish, #modal) button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(#wish, #modal) button:disabled { opacity: .55; cursor: default; }
+:where(#wish, #modal) button[hidden] { display: none !important; }
+
+/* 板上那几颗小钮（停止 / 设置 / 取消回复）不该有底色 */
+#fbBar button.mini,
+#fbBar button.fbStop,
+#fbReplyTo button.mini {
+  width: auto;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink3);
+  box-shadow: none;
+  transition: background .14s, color .14s;
+}
+#fbBar button.mini:hover,
+#fbBar button.fbStop:hover,
+#fbReplyTo button.mini:hover {
+  filter: none;
+  background: rgba(138, 107, 181, .12);
+  color: var(--accent-deep);
+  box-shadow: none;
+}
+#fbBar button.mini,
+#fbReplyTo button.mini { width: 22px; padding: 0; font-size: 12px; }
+#fbBar button.fbStop { font-size: 11px; }
+
+/* 这一整块：左边一条竖线，跟上面的「更新内容」分开，
+   一眼看得出下面是另一个东西 */
+#wish {
+  margin: 16px 14px 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  scroll-margin-top: 8px;
+}
+.wishHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.wishIco {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(169, 138, 208, .22), rgba(197, 138, 168, .18));
+  color: var(--accent);
+  font-size: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.wishHeadTxt { flex: 1; min-width: 0; }
+.wishTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .02em;
+}
+.wishSub {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink3);
+}
+.wishCount {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .12);
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.wishCount[hidden] { display: none !important; }
+
+/* 顶上那条状态：一个小圆点 + 一句话 + 设置按钮 */
+#fbBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  padding: 6px 7px 6px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid var(--line);
+}
+.fbDot {
+  flex: none;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ink3);
+  transition: background .2s;
+}
+.fbDot.on { background: #5f9e83; box-shadow: 0 0 0 3px rgba(95, 158, 131, .16); }
+.fbDot.on.host { background: var(--accent); box-shadow: 0 0 0 3px rgba(138, 107, 181, .16); }
+.fbStatus {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 没连上 ---------- */
+.fbEmpty {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .55);
+  border: 1px solid rgba(138, 107, 181, .1);
+}
+.fbEmptyTop { display: flex; align-items: flex-start; gap: 9px; }
+.fbEmptyIco {
+  flex: none;
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(169, 138, 208, .18), rgba(197, 138, 168, .14));
+  color: var(--accent);
+  font-size: 14px;
+}
+.fbEmptyTxt { flex: 1; min-width: 0; }
+.fbEmptyT { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.fbEmptyS {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink3);
+}
+.fbEmptyBtns {
+  display: flex;
+  gap: 7px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+
+/* 没连上、但手里有旧留言：说明块缩成顶上一行，
+   把地方让给下面那些还能看的旧内容 */
+.fbEmpty.compact { padding: 7px 10px; }
+.fbEmpty.compact .fbEmptyIco,
+.fbEmpty.compact .fbEmptyS { display: none; }
+.fbEmpty.compact .fbEmptyT { font-size: 11.5px; color: var(--ink2); font-weight: 600; }
+.fbEmpty.compact .fbEmptyBtns { margin-top: 5px; }
+.fbEmpty.compact .fbEmptyBtns button { height: 26px; font-size: 11.5px; }
+.fbEmptyTip {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink3);
+  word-break: break-all;
+}
+.fbEmptyTip:empty { display: none; }
+.fbFound {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  width: 100%;
+}
+.fbFoundItem {
+  height: auto;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  word-break: break-all;
+  text-align: left;
+}
+
+/* ---------- 留言列表 ---------- */
+#fbList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+#fbList:empty { display: none; }
+.fbNone {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.fbItem {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(138, 107, 181, .09);
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .04);
+  transition: background .16s, box-shadow .16s;
+}
+.fbItem:hover { background: rgba(255, 255, 255, .88); box-shadow: 0 4px 14px rgba(120, 90, 160, .08); }
+/* 自己写的：左边一条紫线，一眼分得出来 */
+.fbItem.mine {
+  border-left: 2px solid rgba(138, 107, 181, .5);
+  background: rgba(255, 255, 255, .78);
+}
+.fbHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.fbFrom {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fbMe {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(138, 107, 181, .14);
+  color: var(--accent-deep);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.fbTime { font-size: 10.5px; color: var(--ink3); }
+.fbEdited { font-size: 10px; color: var(--ink3); opacity: .8; }
+.fbActs {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity .14s;
+}
+.fbItem:hover .fbActs,
+.fbItem:focus-within .fbActs,
+.fbReply:hover .fbActs,
+.fbReply:focus-within .fbActs { opacity: 1; }
+.fbAct {
+  height: 21px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink3);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.fbAct:hover { background: rgba(138, 107, 181, .12); color: var(--accent-deep); }
+.fbAct.del:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+.fbText {
+  font-size: 12.5px;
+  line-height: 1.72;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- 回复 ---------- */
+/* 挂在主楼里面，左边缩进一点、底色更浅，像一层楼的台阶 */
+.fbReplies {
+  margin-top: 7px;
+  padding-left: 9px;
+  border-left: 2px solid rgba(138, 107, 181, .16);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fbReply {
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .5);
+}
+.fbReply:hover { background: rgba(255, 255, 255, .82); }
+.fbReply.mine { background: rgba(138, 107, 181, .07); }
+.fbReply .fbHead { margin-bottom: 2px; }
+.fbReply .fbFrom { font-size: 11px; max-width: 96px; }
+.fbReply .fbText { font-size: 12px; line-height: 1.66; }
+
+/* 内联编辑 */
+.fbEdit {
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 8px;
+  border: 1px solid var(--accent-soft, rgba(138, 107, 181, .35));
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- 写一条 ---------- */
+#fbComposer {
+  margin-top: 9px;
+  padding: 9px 10px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .5);
+  border: 1px solid var(--line);
+}
+/* 「回复 XXX」那一小条：点完「回复」才出现 */
+.fbReplyTo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .1);
+}
+.fbReplyTo[hidden] { display: none !important; }
+.fbReplyLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fbReplyLabel b { color: var(--accent-deep); font-weight: 700; }
+#fbInput {
+  width: 100%;
+  min-height: 44px;
+  max-height: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .86);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.7;
+  resize: none;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#fbInput::placeholder { color: #bdb6c4; }
+.fbComposeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+.fbCounter { font-size: 10.5px; color: var(--ink3); }
+#fbSend {
+  height: 28px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #9a7cc4, #7c8fc9);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(124, 143, 201, .26);
+  transition: transform .16s var(--ease), box-shadow .18s, opacity .16s;
+}
+#fbSend:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(124, 143, 201, .32); }
+#fbSend:disabled { opacity: .55; cursor: default; }
+
+/* 带 display 的元素默认会盖掉 [hidden]，这里补回来 */
+#fbEmpty[hidden], #fbList[hidden], #fbComposer[hidden] { display: none !important; }
+
+/* ---------- 弹窗 ---------- */
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(60, 53, 70, .28);
+  backdrop-filter: blur(2px);
+}
+#modal[hidden] { display: none !important; }
+#modal .mbox {
+  width: 100%;
+  max-width: 300px;
+  padding: 16px 16px 13px;
+  border-radius: 15px;
+  background: #fdfaf7;
+  box-shadow: 0 16px 44px rgba(70, 50, 100, .26);
+  animation: boxPop .2s var(--ease) backwards;
+}
+@keyframes boxPop {
+  from { opacity: 0; transform: scale(.95) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+#modal .mTitle { font-size: 13px; font-weight: 700; color: var(--ink); }
+#modal .mMsg {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink2);
+  white-space: pre-wrap;
+}
+#modal input {
+  width: 100%;
+  margin-top: 9px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#modal .mTip {
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink3);
+  word-break: break-all;
+}
+#modal .mTip:empty { display: none; }
+#modal .mbtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 13px;
+}
+#modal .mbtns button { height: 29px; padding: 0 14px; font-size: 12px; }
+#modal .mbtns button[hidden] { display: none !important; }
+/* 左边那颗额外按钮（放行防火墙）自己靠左，别跟「取消 / 确定」挤一起 */
+#modal .mbtns #mExtra { margin-right: auto; }
+#modal .mbtns #mExtra:hover:not(:disabled) { filter: none; }
+
+/* 操作结果的小提示，浮在底部 */
+#fbToast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translate(-50%, 8px);
+  max-width: 82%;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: rgba(60, 53, 70, .9);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 60;
+}
+#fbToast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 系统里关了动效就只留静态排版 */
+@media (prefers-reduced-motion: reduce) {
+  #hero, .it, .heroSp, #heroPet, .ver.on .verDot, #nowVer { animation: none !important; }
+  .it { opacity: 1; transform: none; }
+  .heroSp { opacity: .5; }
+  #modal .mbox { animation: none; }
+  #fbToast { transition: none; }
+}

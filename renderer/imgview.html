@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 大图是从房主电脑上取的（http://房主地址:端口/img/...），所以 img-src 得放行 http -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: http:; style-src 'self' 'unsafe-inline'">
+<title>看大图</title>
+<link rel="stylesheet" href="imgview.css">
+</head>
+<body>
+  <!-- 整张图铺满窗口。滚轮缩放，拖拽移动，双击在「适应窗口」和「原始大小」之间切换 -->
+  <img id="pic" alt="">
+  <!-- 右上角关闭。窗口没有边框，不给个叉号很多人不知道怎么退出去 -->
+  <button id="closeBtn" title="关闭（Esc）" aria-label="关闭">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+  </button>
+  <div id="hint">滚轮缩放 · 拖动移动 · 双击切换原始大小 · <kbd>Esc</kbd> 关闭</div>
+  <div id="zoomTip" hidden></div>
+  <script src="imgview.js"></script>
+</body>
+</html>

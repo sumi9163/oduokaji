@@ -1,0 +1,710 @@
+/* ============================================================
+   每周食谱窗口
+   ------------------------------------------------------------
+   跟其他小窗口同一套底子：暖米色、淡紫、大圆角、软阴影。
+   这一页多做了一点「翻周」的动效和表格的层次感，
+   让人一眼看清哪一天是今天、哪几顿还空着。
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  /* 通用颜色在 theme.css 里，这里只留本页自己的 */
+  --today: rgba(214, 174, 106, .14);
+  --today-line: rgba(214, 174, 106, .42);
+  /* 今天那列的字稍微深一点，浅金在米色底上太虚 */
+  --today-ink: #8a5f21;
+  /* 这一页的「清空」是小字号：原来的浅红压在白底上只有 3.5:1，
+     调深一档才看得清。只在本页生效，不动别的窗口。 */
+  --danger-ink: #a8524a;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* ===== 顶栏 ===== */
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  flex: none;
+}
+#title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+#close {
+  -webkit-app-region: no-drag;
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#close:hover { background: rgba(192, 115, 107, .12); color: var(--danger-ink); }
+
+/* ===== 翻周（主角区） ===== */
+#hero {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 8px;
+}
+
+#hero > button {
+  flex: none;
+  width: 30px; height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .8);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .05);
+  transition: background .18s, border-color .18s, box-shadow .18s, transform .18s;
+}
+#hero > button:hover {
+  background: #fff;
+  border-color: var(--accent-soft);
+  box-shadow: 0 5px 14px rgba(138, 107, 181, .18);
+}
+#hero > button:active { transform: scale(.92); }
+#prev:hover { transform: translateX(-2px); }
+#next:hover { transform: translateX(2px); }
+
+.weekInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+/* 标题两侧各一颗小星星，慢慢眨，给这一页一点「在呼吸」的感觉 */
+.weekTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.spark {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--accent-soft);
+  animation: sparkTwinkle 3.6s ease-in-out infinite;
+}
+.spark.r { animation-delay: -1.8s; }
+@keyframes sparkTwinkle {
+  0%, 100% { opacity: .28; transform: scale(.8) rotate(0deg); }
+  50% { opacity: .95; transform: scale(1.15) rotate(25deg); }
+}
+
+#weekLabel {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .015em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, #7a5fa8 10%, #b57f9c 55%, #7a5fa8 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: weekFlow 9s ease-in-out infinite;
+}
+@keyframes weekFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+#weekSub {
+  font-size: 11px;
+  /* 这里原来用的是最淡的那档灰，落在暖米色底上只有 2.7:1，凑近才看得清 */
+  color: var(--ink2);
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+#weekSub b { color: var(--accent-deep); font-weight: 600; }
+
+/* 填满进度条：21 顿填了几顿，一眼看得出来 */
+.weekBar {
+  width: 132px;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .1);
+  overflow: hidden;
+}
+.weekBar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width .45s var(--ease);
+}
+/* 一周填满了，进度条轻轻亮一下 */
+.weekBar.full i { animation: barGlow 2.4s ease-in-out infinite; }
+@keyframes barGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(138, 107, 181, .45); }
+  50% { box-shadow: 0 0 8px 1px rgba(138, 107, 181, .5); }
+}
+
+.heroBtns {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 4px;
+}
+.heroBtns button {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s, box-shadow .16s;
+}
+.heroBtns button:hover {
+  border-color: var(--accent-soft);
+  color: var(--accent-deep);
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 3px 10px rgba(90, 60, 120, .07);
+}
+/* 清空是删东西，别跟普通按钮长得一样，免得手滑 */
+.heroBtns button.danger {
+  color: var(--danger-ink);
+  border-color: rgba(168, 82, 74, .42);
+}
+.heroBtns button.danger:hover {
+  color: #fff;
+  background: var(--danger-ink);
+  border-color: var(--danger-ink);
+  box-shadow: 0 4px 12px rgba(192, 115, 107, .28);
+}
+
+/* ===== 工具区（认照片 + 到点报食谱） ===== */
+#tools {
+  flex: none;
+  margin: 2px 16px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .5);
+  overflow: hidden;
+}
+#importRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+}
+#importRow + #announceRow { border-top: 1px dashed var(--line); }
+#announceRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+#importBtn {
+  flex: none;
+  height: 28px;
+  padding: 0 13px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, box-shadow .16s, transform .12s;
+}
+#importBtn:hover:not(:disabled) {
+  background: rgba(138, 107, 181, .1);
+  border-color: var(--accent);
+  box-shadow: 0 3px 10px rgba(138, 107, 181, .14);
+}
+#importBtn:active:not(:disabled) { transform: scale(.97); }
+#importBtn:disabled { opacity: .55; cursor: default; }
+
+/* 截屏 / 粘贴：跟「上传」一样高，但做成次要按钮，一眼分得出主次 */
+#snipBtn, #pasteBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, box-shadow .16s, transform .12s;
+}
+#snipBtn:hover:not(:disabled), #pasteBtn:hover:not(:disabled) {
+  border-color: var(--accent-soft);
+  color: var(--accent-deep);
+  box-shadow: 0 3px 10px rgba(138, 107, 181, .1);
+}
+#snipBtn:active:not(:disabled), #pasteBtn:active:not(:disabled) { transform: scale(.97); }
+#snipBtn:disabled, #pasteBtn:disabled { opacity: .55; cursor: default; }
+
+/* ===== 拖图进来时的提示层 ===== */
+/* 盖住整个窗口，松手就认。pointer-events:none 让 drop 事件照常落到窗口上 */
+#dropMask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(60, 44, 78, .28);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: dropIn .14s ease-out;
+}
+#dropMask[hidden] { display: none; }
+#dropMask .dropCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 26px 40px;
+  border: 2px dashed rgba(138, 107, 181, .5);
+  border-radius: 18px;
+  background: rgba(253, 250, 247, .96);
+  box-shadow: 0 18px 44px rgba(50, 30, 70, .22);
+  color: var(--ink);
+}
+#dropMask .dropCard .ic { font-size: 30px; color: var(--accent); }
+#dropMask .dropCard b { font-size: 14px; letter-spacing: .02em; }
+#dropMask .dropCard span:last-child { font-size: 11.5px; color: var(--ink3); }
+@keyframes dropIn { from { opacity: 0; } }
+#canteenSel {
+  flex: none;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .8);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .14s;
+}
+#canteenSel:hover { border-color: var(--accent-soft); }
+#importTip {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#importTip.busy { color: var(--accent-deep); }
+#importTip.bad { color: var(--danger-ink); }
+#importTip.good { color: var(--good); }
+
+#announceRow .aLabel { font-weight: 600; color: var(--ink); white-space: nowrap; }
+#announceRow .aItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 2px 8px 2px 6px;
+  border-radius: 8px;
+  transition: background .14s;
+}
+#announceRow .aItem:hover { background: rgba(138, 107, 181, .07); }
+#announceRow input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+#announceRow input[type="time"] {
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .85);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+#announceRow input[type="time"]:hover { border-color: var(--accent-soft); }
+#announceRow input[type="time"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .12);
+}
+#announceRow input[type="time"]:disabled { opacity: .45; cursor: default; }
+#announceTip {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+#announceTip.good { color: var(--good); }
+#announceTip.bad { color: var(--danger-ink); }
+
+/* 窗口拉窄的时候，工具区的说明文字挪到下一行，别挤成一截 */
+@media (max-width: 720px) {
+  #importRow { flex-wrap: wrap; row-gap: 6px; }
+  #importTip { flex-basis: 100%; order: 9; white-space: normal; line-height: 1.5; }
+  #canteenSel { order: 8; }
+  #announceRow { flex-wrap: wrap; row-gap: 5px; gap: 8px; }
+  #announceTip { margin-left: 0; flex-basis: 100%; }
+  #hero { flex-wrap: wrap; row-gap: 8px; }
+  .heroBtns { margin-left: auto; }
+  #grid td.cell { padding: 7px 8px; }
+  #grid { border-spacing: 5px; }
+}
+
+/* ===== 表格 ===== */
+#gridWrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* 底下不留空：表格本身撑满高度，格子会跟着窗口一起长 */
+  padding: 0 16px;
+}
+#gridWrap::-webkit-scrollbar { width: 8px; height: 8px; }
+#gridWrap::-webkit-scrollbar-thumb {
+  background: rgba(108, 86, 128, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+#gridWrap::-webkit-scrollbar-thumb:hover { background: rgba(60, 45, 80, .2); }
+
+#grid {
+  width: 100%;
+  /* 撑满可用高度：三顿饭的格子一样高，底下不会空出一截，
+     也不会因为差几个像素就得滚动 */
+  height: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+  table-layout: fixed;
+}
+
+/* 表头：星期几 + 日期，今天那列做成一颗小药丸 */
+#grid th {
+  position: relative;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  padding: 0 0 3px;
+  text-align: center;
+  letter-spacing: .02em;
+}
+/* 左上角空着的那格：跟左边菜名栏同宽，整张表才对得齐 */
+#grid th.corner,
+#grid td.mealName { width: 60px; }
+#grid th .dnum {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+#grid th.today { color: var(--today-ink); }
+#grid th.today .dnum {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: rgba(214, 174, 106, .22);
+  color: var(--today-ink);
+  font-weight: 600;
+  animation: todayPulse 3.2s ease-in-out infinite;
+}
+@keyframes todayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(214, 174, 106, .32); }
+  50% { box-shadow: 0 0 0 4px rgba(214, 174, 106, 0); }
+}
+
+/* 早/中/晚三行一样高：窗口拉大时不会一行胖一行瘦 */
+#grid tbody tr { height: 33.333%; }
+
+/* 最左边那一列：早/中/晚 */
+#grid td.mealName {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+#grid td.mealName .mIcon {
+  display: flex;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+  margin-bottom: 2px;
+  color: var(--accent);
+  opacity: .72;
+}
+#grid td.mealName .mIcon .ic { stroke-width: 1.6; }
+
+/* 按钮、标签里的小图标：跟文字对齐，留一点间距 */
+.ic-slot {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  vertical-align: -.15em;
+  margin-right: 4px;
+}
+
+/* 放菜的格子。
+   一顿饭常常有五六个菜，挤成一行根本看不清，
+   所以一个菜占一行，格子高度跟着内容长，不截断。 */
+#grid td.cell {
+  position: relative;
+  min-height: 80px;
+  vertical-align: top;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .6);
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: break-word;
+  cursor: text;
+  transition: border-color .16s, background .16s, box-shadow .16s, transform .16s;
+}
+#grid td.cell:hover {
+  border-color: var(--accent-soft);
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 6px 18px rgba(90, 60, 120, .09);
+  transform: translateY(-1px);
+}
+/* 每个菜一行。用圆点打头，一眼能数出几个菜 */
+#grid td.cell .dish {
+  display: block;
+  position: relative;
+  padding-left: 11px;
+}
+/* 只在翻周的时候逐个淡入；平时改一个格子不重播，免得晃眼 */
+#grid.weekIn td.cell .dish {
+  animation: dishIn .34s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+#grid td.cell .dish::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .68em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  opacity: .7;
+}
+@keyframes dishIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 今天那一列：暖金色淡淡铺一层 */
+#grid td.cell.today {
+  background: linear-gradient(180deg, rgba(214, 174, 106, .13), rgba(214, 174, 106, .05));
+  border-color: var(--today-line);
+}
+#grid td.cell.today:hover {
+  background: linear-gradient(180deg, rgba(214, 174, 106, .2), rgba(214, 174, 106, .08));
+  border-color: rgba(214, 174, 106, .62);
+}
+
+/* 空着的格子：虚线 + 一个淡淡的加号，一眼知道哪里还没填 */
+#grid td.cell.empty {
+  border-style: dashed;
+  border-color: rgba(108, 86, 128, .16);
+  background: rgba(255, 255, 255, .3);
+}
+#grid td.cell.empty.today {
+  background: rgba(214, 174, 106, .07);
+  border-color: rgba(214, 174, 106, .35);
+}
+/* 空着的格子正中放一个淡淡的加号，垂直居中，别孤零零挂在顶上 */
+#grid td.cell.empty::after {
+  content: "点这里填";
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.9;
+  color: var(--ink2);
+  opacity: .72;
+  transition: opacity .16s, color .16s;
+}
+/* 加号用 SVG 画，别用全角的「＋」——那个在某些字体里会歪 */
+#grid td.cell.empty::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 11px; height: 11px;
+  margin: -20px 0 0 -5.5px;
+  background: currentColor;
+  color: var(--ink-faint);
+  opacity: .5;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition: opacity .16s;
+}
+#grid td.cell.empty:hover::after {
+  opacity: 1;
+  color: var(--accent-deep);
+}
+#grid td.cell.empty:hover::before {
+  opacity: .9;
+  color: var(--accent-deep);
+}
+
+/* 正在编辑的格子：原地变成输入框 */
+#grid td.cell.editing {
+  border-style: solid;
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14), 0 8px 22px rgba(90, 60, 120, .1);
+  transform: none;
+}
+#grid td.cell input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* 翻周时整张表轻轻滑进来 */
+#grid.weekIn { animation: weekIn .3s var(--ease) both; }
+@keyframes weekIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== 底栏 ===== */
+#foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, .42);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+#hint { color: var(--ink2); }
+#hint kbd {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 4px;
+  margin: 0 1px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .8);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+}
+
+/* ===== 确认框（Electron 里 window.confirm 用不了，只能自己画） ===== */
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(50, 36, 62, .32);
+  backdrop-filter: blur(3px);
+  animation: themeFade .18s ease-out;
+}
+#modal[hidden] { display: none; }
+#modal .mbox {
+  width: 300px;
+  max-width: calc(100vw - 40px);
+  background: #fdfaf7;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+  animation: themePop .26s var(--ease);
+}
+#modal p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#modal .mbtns button {
+  height: 30px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .8);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all .14s;
+}
+#modal .mbtns button.ghost:hover { border-color: var(--accent-soft); color: var(--accent-deep); }
+#modal .mbtns button.danger {
+  color: #fff;
+  background: var(--danger-ink);
+  border-color: var(--danger-ink);
+}
+#modal .mbtns button.danger:hover { background: #96453e; }

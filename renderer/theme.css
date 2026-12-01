@@ -1,0 +1,206 @@
+/* ============================================================
+   所有小窗口共用的外观
+   ------------------------------------------------------------
+   跟「每日运势」同一套：暖米色底、淡紫点缀、大圆角、软阴影。
+   这个文件放在各页面自己的 CSS 后面加载，只负责统一颜色和质感，
+   不动各页面的排版结构。
+   ============================================================ */
+
+:root {
+  --ink: #3c3546;
+  --ink2: #6f6679;
+  --ink3: #9b93a3;
+  --line: rgba(108, 86, 128, .12);
+  --card: rgba(255, 255, 255, .84);
+  --accent: #8a6bb5;
+  --accent2: #c58aa8;
+  --good: #4f9a72;
+  --bad: #c0736b;
+  --ease: cubic-bezier(.22, .8, .3, 1);
+
+  /* 老页面还在用这些名字，这里统一接过来 */
+  --ink-soft: var(--ink2);
+  --ink-faint: var(--ink3);
+  --accent-deep: #7a5fa8;
+  --accent-soft: #c9b4dc;
+  --danger: #c0736b;
+}
+
+/* ---------- 底色：暖米色 + 两团淡紫柔光 ---------- */
+html, body { background: transparent; }
+body {
+  color: var(--ink);
+  /* 折行时别把最后一个字单独甩到下一行（窄窗口里最容易出现） */
+  text-wrap: pretty;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  /* 无边框窗口的圆角靠这里裁，不然四角会露出直角 */
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 60% at 12% 0%, #f6ecf3 0%, transparent 60%),
+    radial-gradient(110% 55% at 92% 8%, #eeeaf8 0%, transparent 62%),
+    linear-gradient(170deg, #fbf6f1 0%, #f7f2ee 55%, #f4f1f6 100%);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  width: 280px; height: 280px;
+  right: -110px; top: 10%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(197, 170, 220, .35), transparent 68%);
+  filter: blur(26px);
+  animation: themeDrift 24s ease-in-out infinite alternate;
+}
+@keyframes themeDrift {
+  to { transform: translate(-50px, 46px) scale(1.15); }
+}
+
+/* ---------- 顶栏 ---------- */
+#bar {
+  background: rgba(255, 255, 255, .62);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  position: relative;
+  z-index: 2;
+}
+
+#title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(100deg, #7a5fa8 10%, #b57f9c 55%, #7a5fa8 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: themeTitleFlow 9s ease-in-out infinite;
+}
+/* 标题前面那颗小星星：用 SVG 蒙版画，不用字符，免得被系统渲染成彩色 emoji */
+#title::before {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background: #a98bc9;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation: themeSpin 12s linear infinite;
+}
+@keyframes themeTitleFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes themeSpin { to { transform: rotate(360deg); } }
+
+#close {
+  border-radius: 9px;
+  transition: background .18s, color .18s, transform .18s;
+}
+#close:hover {
+  background: #f7e3e6;
+  color: #c0545e;
+  transform: rotate(90deg);
+}
+
+/* ---------- 卡片 ---------- */
+/* 只给「一整块内容」的 div 卡片用；小游戏里翻的牌也叫 .card，
+   那是按钮，得走 game.css 自己的样子 */
+div.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px rgba(90, 60, 120, .06);
+}
+
+/* ---------- 主按钮：跟运势窗口一样带一点渐变 ---------- */
+/* 只给真正的「按钮」上色；小游戏里的翻牌和地鼠洞也是 button，得排除掉。
+   排除条件包在 :where() 里 —— 它不增加权重，不然这条规则会反过来压住
+   各页面自己给按钮定的颜色（食谱窗口那几个圆钮就曾被染成紫底紫字）。 */
+button:not(:where(.ghost, .tab, .mini, .pri, .quick, .del, .avDel, .card, .hole, .danger, #close)) {
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  transition: filter .18s, transform .18s, box-shadow .18s;
+}
+button:not(:where(.ghost, .tab, .mini, .pri, .quick, .del, .avDel, .card, .hole, .danger, #close)):hover {
+  filter: brightness(1.06);
+  box-shadow: 0 5px 14px rgba(138, 107, 181, .24);
+}
+button:active:not(.card):not(.hole) { transform: translateY(1px); }
+
+/* 次要按钮 */
+button.ghost {
+  background: rgba(255, 255, 255, .72);
+  color: var(--ink2);
+  border: 1px solid var(--line);
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+button.ghost:hover {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(90, 60, 120, .08);
+}
+
+/* ---------- 页签 ---------- */
+.tab.on {
+  background: rgba(138, 107, 181, .14);
+  color: var(--accent-deep);
+}
+
+/* ---------- 输入框聚焦 ---------- */
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14) !important;
+}
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(138, 107, 181, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 107, 181, .34);
+  background-clip: padding-box;
+}
+
+/* ---------- 弹窗 ---------- */
+#modal {
+  background: rgba(50, 36, 62, .32);
+  backdrop-filter: blur(3px);
+  animation: themeFade .18s ease-out;
+}
+#modal .mbox {
+  background: #fdfaf7;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+  animation: themePop .26s var(--ease);
+}
+#modal .mbtns button { border-radius: 10px; }
+
+@keyframes themeFade { from { opacity: 0; } }
+@keyframes themePop {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 系统里关了动效就全停 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: .001ms !important;
+  }
+  body::after { display: none; }
+}

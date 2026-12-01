@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>会议纪要图</title>
+</head>
+<body>
+<!--
+  这个页面不给人看，是给主进程截图用的。
+  主进程开一个隐藏窗口加载它，把数据塞进来，它照着画一张卡片，
+  主进程量出高度、按高度把窗口撑开、再整张截下来。
+  所以这里除了 card.js 什么都不放 —— 画什么全由 card.js 决定。
+-->
+<script src="card.js"></script>
+<script>
+  /* 把函数先抓在手里再往下走。
+     下面要用 document.write 整页换掉，写完 card.js 就没了 ——
+     不留个引用的话，第二次调用连函数都找不着了。 */
+  const __cardRender = (typeof renderCard === 'function') ? renderCard : null;
+
+  /* 主进程调这个：传进数据，整页换成卡片。
+     用 document.write 而不是往某个容器里塞，是为了让卡片自带的
+     <style> 一起生效 —— 只塞一个 div 进去的话样式是空的。 */
+  window.__renderCard = function (data) {
+    if (!__cardRender) throw new Error('card.js 没加载上');
+    document.open();
+    document.write(__cardRender(data || {}, { width: (data && data.width) || 760 }));
+    document.close();
+    return true;
+  };
+</script>
+</body>
+</html>

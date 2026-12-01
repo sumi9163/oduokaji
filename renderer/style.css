@@ -1,0 +1,1071 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* 跟其他小窗口同一套颜色（theme.css 里的那几个值）。
+   这个页面不能直接引 theme.css —— 它会给 body 铺一层米色底，
+   把透明的桌宠窗口整个糊住。所以这里只把颜色抄过来。 */
+:root {
+  --ink: #3c3546;
+  --ink2: #6f6679;
+  --ink3: #9b93a3;
+  --line: rgba(108, 86, 128, .12);
+  --accent: #8a6bb5;
+  --accent2: #c58aa8;
+  --good: #4f9a72;
+  --bad: #c0736b;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  cursor: default;
+}
+
+#stage {
+  position: relative;
+  width: 100%; height: 100%;
+}
+
+/* ===== 角色 ===== */
+/* 角色贴底显示，高度由 JS 按图片实际比例算出，气泡才能精确贴在头顶 */
+#pet {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  will-change: transform;
+  -webkit-user-drag: none;
+  pointer-events: auto;
+  cursor: grab;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35));
+}
+#pet.grabbing { cursor: grabbing; }
+
+/* 换姿势时淡一下，两张图之间不会「啪」地硬切 */
+#pet {
+  transition: opacity .09s linear;
+}
+#pet.swapping { opacity: .55; }
+
+/* 跳舞时才打开位移过渡：姿势之间平滑滑过去，不是硬跳 */
+#pet.dancing {
+  transition: transform .3s cubic-bezier(.34, 1.5, .64, 1), opacity .09s linear;
+}
+
+/* 挥手：摆动要跟手，过渡短一点 */
+#pet.waving {
+  transition: transform .08s linear, opacity .09s linear;
+}
+
+/* ===== 气泡 ===== */
+/* 注意：气泡默认 pointer-events:none，见下面 .asking 那条 */
+/* bottom 由 JS 设为「角色实际高度 + 间距」，保证永远贴在头顶上方 */
+#bubble {
+  position: absolute;
+  /* 用 left/right 撑满窗口再靠 margin 居中。
+     不能写成 left:50% —— 那样「可用宽度」只剩窗口的一半，
+     稍长一点的话就被挤成好几行，往上顶出窗口看不见了。 */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  bottom: 120px;
+  transform: translateY(6px) scale(.92);
+  transform-origin: 50% 100%;
+  /* 底色跟各个小窗口同一套：暖米色打底，左上一点淡粉、右上一点淡紫。
+     用多层背景叠出来，不额外加元素，气泡里只有文字和尾巴。 */
+  background:
+    radial-gradient(120% 95% at 8% -18%, rgba(246, 236, 243, .95) 0%, transparent 62%),
+    radial-gradient(110% 90% at 94% -12%, rgba(238, 234, 248, .95) 0%, transparent 60%),
+    linear-gradient(170deg, #fdf9f4 0%, #faf6f2 52%, #f5f1f6 100%);
+  color: var(--ink);
+  border: 1px solid rgba(138, 107, 181, .14);
+  border-radius: 18px;
+  /* 右边多留一点，给角落那颗小星让位，文字不会压到它 */
+  padding: 10px 20px 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: .012em;
+  white-space: normal;
+  max-width: 240px;
+  text-align: center;
+  /* 折行时尽量别把最后一个字单独甩到下一行（老版本内核不认也没关系，
+     彩蛋卡片那边有 JS 兜底） */
+  text-wrap: pretty;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .26s cubic-bezier(.34, 1.4, .64, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 1px 2px rgba(90, 60, 120, .05),
+    0 6px 16px rgba(90, 60, 120, .09),
+    0 14px 34px rgba(90, 60, 120, .08);
+  z-index: 10;
+}
+
+/* 右上角一颗小星：跟小窗口标题栏那颗是同一个记号。
+   只做装饰，短句长句都不挡字 —— 它压在右侧留白里。
+   卡片（运势/彩蛋/小游戏）自己就有装饰，这里关掉。 */
+#bubble::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  background: #b79fd4;
+  opacity: .6;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation: bubbleStar 3.4s ease-in-out infinite;
+}
+@keyframes bubbleStar {
+  0%, 100% { opacity: .38; transform: scale(.85) rotate(0deg); }
+  50% { opacity: .8; transform: scale(1.1) rotate(22deg); }
+}
+#bubble.fortune::before,
+#bubble.egg::before,
+#bubble.asking::before { display: none; }
+#bubble.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 尾巴：旋转的圆角方块，从气泡底部探出，指向下方的角色 */
+#bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  /* 跟气泡渐变最底下那一段同色，接缝才看不出来 */
+  background: #f5f1f6;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  box-shadow: 3px 3px 6px rgba(90, 60, 120, .07);
+}
+/* 卡片模式（运势/彩蛋）尾巴是另一套底色，各自有规则，这里别插手 */
+
+#bubble .em { color: #7a5fa8; font-weight: 700; }
+
+/* ===== 聊天室小气泡 =====
+   聊天室窗口「收起来」以后，桌宠头顶右上角挂这么一个小圆牌：
+   写着有几条没看，点一下就重新打开聊天室。
+   位置（left / bottom）由 JS 按角色大小算，永远贴在脑袋右上角。 */
+#roomBadge {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px 3px 7px;
+  border: 1px solid rgba(138, 107, 181, .24);
+  border-radius: 999px;
+  background: linear-gradient(170deg, #fdf9f4 0%, #f4eef8 100%);
+  color: #7a5fa8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow:
+    0 1px 2px rgba(90, 60, 120, .08),
+    0 4px 12px rgba(90, 60, 120, .14);
+  z-index: 11;
+  transition: transform .16s cubic-bezier(.34, 1.4, .64, 1), box-shadow .16s ease;
+  animation: roomBadgeBob 2.4s ease-in-out infinite;
+}
+/* 我们自己的 display:flex 会盖掉浏览器默认的 [hidden]，所以得显式关掉 */
+#roomBadge[hidden] { display: none; }
+#roomBadge:hover {
+  transform: translateX(-50%) scale(1.08);
+  box-shadow: 0 2px 4px rgba(90, 60, 120, .1), 0 6px 18px rgba(90, 60, 120, .2);
+}
+#roomBadge:active { transform: translateX(-50%) scale(.96); }
+/* 有没看过的消息：换成暖粉底，边上再点一颗小红点，一眼就能看见 */
+#roomBadge.hot {
+  background: linear-gradient(170deg, #fff5f5 0%, #fbe9f0 100%);
+  border-color: rgba(214, 106, 132, .38);
+  color: #b04a66;
+}
+#roomBadge.hot::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e0577a;
+  box-shadow: 0 0 0 2px rgba(224, 87, 122, .18);
+}
+@keyframes roomBadgeBob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+/* 悬停/按下时停掉上下浮动，不然按钮会在指针底下动，点着别扭 */
+#roomBadge:hover,
+#roomBadge:active { animation: none; }
+
+/* ===== 气泡里的小游戏 ===== */
+/* 平时气泡是 pointer-events:none（不然会挡住桌面），
+   玩游戏时打开，里面的按钮才点得到 */
+#bubble.asking {
+  pointer-events: auto;
+  max-width: 260px;
+  padding: 12px 14px 12px;
+}
+
+#bubble .grow {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 9px;
+}
+
+#bubble .grow button {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(138, 107, 181, .1);
+  border: 1px solid rgba(138, 107, 181, .2);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .12s ease, transform .12s ease;
+}
+#bubble .grow button:hover { background: rgba(138, 107, 181, .18); }
+#bubble .grow button:active { transform: scale(.96); }
+#bubble .grow button.ghost {
+  color: var(--ink3);
+  background: rgba(155, 147, 163, .08);
+  border-color: var(--line);
+}
+#bubble .grow button.ghost:hover { background: rgba(155, 147, 163, .16); }
+
+/* 猜数字的输入框 */
+#bubble .grow input {
+  width: 62px;
+  padding: 7px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid rgba(108, 86, 128, .18);
+  border-radius: 9px;
+  outline: none;
+}
+#bubble .grow input:focus {
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .13);
+}
+/* 生日要输 10 个字符，数字框那 62px 太窄了 */
+#bubble .grow input#bday { width: 112px; }
+/* 去掉数字框上下那两个小箭头，太挤了 */
+#bubble .grow input::-webkit-outer-spin-button,
+#bubble .grow input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 旁边陪你：气泡里的补充说明 */
+#bubble .sub {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink3);
+  letter-spacing: .02em;
+}
+
+/* ===== 彩蛋卡片 =====
+   点「彩蛋」时气泡换成一张小卡片：顶上一个小标签、中间是台词、
+   底下落款，四角飘几颗小星星。配色还是同一套暖米 + 淡紫，
+   只是比普通说话气泡热闹一点。 */
+#bubble.egg {
+  width: min(228px, calc(100vw - 16px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid rgba(138, 107, 181, .18);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #fffdfb 0%, #fdf7f3 50%, #f6eff9 100%);
+  box-shadow:
+    0 2px 4px rgba(90, 60, 120, .06),
+    0 10px 26px rgba(90, 60, 120, .14),
+    0 18px 44px rgba(90, 60, 120, .09);
+  text-align: left;
+  overflow: visible;
+}
+#bubble.egg::after { background: #f6eff9; }
+
+/* 三套配色轮着来，只换底色最下面那段和标签颜色 */
+#bubble.egg.rose {
+  background: linear-gradient(165deg, #fffdfb 0%, #fdf4f3 50%, #f9edf2 100%);
+}
+#bubble.egg.rose::after { background: #f9edf2; }
+#bubble.egg.peach {
+  background: linear-gradient(165deg, #fffdfb 0%, #fdf6ee 50%, #f7f0f7 100%);
+}
+#bubble.egg.peach::after { background: #f7f0f7; }
+
+.ec {
+  position: relative;
+  padding: 13px 14px 12px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* 四角飘的小星星：亮一下、往上飘一点，轮流闪 */
+.ec-sp {
+  position: absolute;
+  display: flex;
+  font-size: 11px;
+  color: #c9b4dc;
+  opacity: 0;
+  pointer-events: none;
+  animation: ecTwinkle 2.8s ease-in-out infinite;
+}
+.ec-sp-a { left: 9px; top: 11px; animation-delay: .2s; }
+.ec-sp-b { right: 11px; top: 22px; font-size: 9px; animation-delay: 1.1s; }
+.ec-sp-c { right: 22px; bottom: 14px; font-size: 8px; animation-delay: 1.8s; }
+.ec-sp-d { left: 20px; bottom: 20px; font-size: 8px; animation-delay: .7s; }
+@keyframes ecTwinkle {
+  0%, 100% { opacity: 0; transform: translateY(2px) scale(.6); }
+  45% { opacity: .95; transform: translateY(-2px) scale(1); }
+}
+
+/* 顶上的小标签 */
+.ec-top { display: flex; justify-content: center; }
+.ec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(138, 107, 181, .14), rgba(197, 138, 168, .18));
+  color: #7a5fa8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  animation: ecIn .4s cubic-bezier(.34, 1.5, .64, 1) both;
+}
+.ec-badge .ic { font-size: 10px; }
+#bubble.egg.rose .ec-badge {
+  background: linear-gradient(120deg, rgba(197, 138, 168, .18), rgba(201, 162, 74, .14));
+  color: #b06b86;
+}
+#bubble.egg.peach .ec-badge {
+  background: linear-gradient(120deg, rgba(214, 158, 106, .16), rgba(138, 107, 181, .12));
+  color: #a8774a;
+}
+
+/* 台词 */
+.ec-line {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink);
+  letter-spacing: .02em;
+  animation: ecIn .5s .06s cubic-bezier(.34, 1.5, .64, 1) both;
+}
+
+/* 落款：一条虚线隔开 */
+.ec-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(108, 86, 128, .16);
+  font-size: 10px;
+  color: var(--ink3);
+  letter-spacing: .04em;
+  animation: ecIn .5s .12s both;
+}
+.ec-foot .ic { font-size: 10px; color: #c58aa8; }
+
+@keyframes ecIn {
+  from { opacity: 0; transform: translateY(5px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 系统里关了动效就只留静态排版 */
+@media (prefers-reduced-motion: reduce) {
+  .ec, .ec * { animation: none !important; }
+  .ec-sp { opacity: .5; }
+}
+
+/* ===== 运势播报卡片 =====
+   比普通气泡宽一点、有底色和分层，看着像一张小卡片。
+   宽度跟着窗口走：小号窗口（200px）里自动收窄，不会被裁掉。 */
+#bubble.fortune {
+  width: min(238px, calc(100vw - 14px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid rgba(138, 107, 181, .16);
+  border-radius: 20px;
+  background: linear-gradient(168deg, #fffdfb 0%, #fbf6f9 55%, #f4eef8 100%);
+  box-shadow:
+    0 2px 4px rgba(90, 60, 120, .06),
+    0 10px 26px rgba(90, 60, 120, .14),
+    0 20px 48px rgba(90, 60, 120, .10);
+}
+#bubble.fortune::after { background: #f4eef8; }
+
+.fc {
+  position: relative;
+  padding: 13px 13px 12px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* 卡片角落的小亮点 */
+.fc-spark {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #c9b4dc;
+  opacity: 0;
+  animation: fcSpark 2.4s ease-in-out infinite;
+}
+@keyframes fcSpark {
+  0%, 100% { opacity: 0; transform: scale(.6); }
+  45% { opacity: .9; transform: scale(1.3); }
+}
+
+/* 正在占卜 */
+.fc-loading { padding: 20px 10px 18px; text-align: center; }
+.fc-orb {
+  position: relative;
+  width: 62px; height: 62px;
+  margin: 0 auto 11px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff, #f0e6f5 58%, #ddcfe8);
+  box-shadow: 0 7px 18px rgba(138, 107, 181, .24), inset 0 0 14px #ffffff;
+}
+.fc-orb::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(138, 107, 181, .38);
+  animation: fcSpin 7s linear infinite;
+}
+.fc-orb span {
+  font-size: 29px;
+  line-height: 1;
+  color: var(--accent);
+  animation: fcFloat 1.6s ease-in-out infinite;
+}
+@keyframes fcSpin { to { transform: rotate(360deg); } }
+@keyframes fcFloat {
+  0%, 100% { transform: translateY(1px) scale(.96); }
+  50% { transform: translateY(-2px) scale(1.07); }
+}
+.fc-hint {
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: var(--ink3);
+  animation: fcBlink 1.4s ease-in-out infinite;
+}
+@keyframes fcBlink { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+/* 卡片头：星座符号 + 名字 + 日期 */
+.fc-top { display: flex; align-items: center; gap: 9px; }
+.fc-orb-sm {
+  flex: none;
+  width: 36px; height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffffff, #f0e6f5 62%, #ddcfe8);
+  box-shadow: 0 3px 9px rgba(138, 107, 181, .2), inset 0 0 8px #fff;
+  font-size: 19px;
+  color: var(--accent);
+}
+.fc-id { min-width: 0; text-align: left; }
+.fc-sign {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .02em;
+}
+.fc-date {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink3);
+  letter-spacing: .02em;
+}
+
+/* 等级：大号渐变字 */
+.fc-level {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  line-height: 1.15;
+  background-image: linear-gradient(135deg, #7a5fa8, #b57f9c 55%, #c58aa8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fcPop .5s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.fc-level.lv5 { background-image: linear-gradient(135deg, #c9a24a, #c58aa8 60%, #b57f9c); }
+.fc-level.lv3 { background-image: linear-gradient(135deg, #8f8799, #b3abbd); }
+@keyframes fcPop {
+  from { opacity: 0; transform: scale(.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 星星 */
+.fc-stars {
+  margin-top: 1px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: #c9a24a;
+  animation: fcUp .45s .1s both;
+}
+.fc-stars span { display: inline-flex; line-height: 1; }
+.fc-stars .off { color: #ded7e2; }
+
+.fc-line {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink2);
+  animation: fcUp .45s .18s both;
+}
+
+/* 宜 / 忌 两栏 */
+.fc-grid { display: flex; gap: 7px; margin-top: 9px; }
+.fc-col {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px 8px;
+  border-radius: 12px;
+  text-align: left;
+  animation: fcUp .45s both;
+}
+.fc-col.good { background: rgba(79, 154, 114, .09); }
+.fc-col.bad { background: rgba(192, 115, 107, .09); animation-delay: .08s; }
+.fc-k {
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.fc-col.good .fc-k { color: var(--good); }
+.fc-col.bad .fc-k { color: var(--bad); }
+.fc-i {
+  position: relative;
+  padding-left: 9px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.fc-i::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .45;
+}
+
+/* 幸运色 / 幸运数字 */
+.fc-lucky {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink2);
+  animation: fcUp .45s .16s both;
+}
+.fc-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .16);
+}
+.fc-num {
+  display: inline-grid;
+  place-items: center;
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  background: rgba(138, 107, 181, .12);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.fc-sep { width: 1px; height: 11px; background: var(--line); margin: 0 3px; }
+
+@keyframes fcUp {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== 食谱播报卡片 =====
+   外壳（底色、圆角、阴影、小亮点）跟运势播报共用 .fc，看着是一家人；
+   里面的排法不一样：上面一行定位，下面整块留给菜名。
+   运势卡是「大标题 + 两栏小字」，这里反过来，让菜名当主角。 */
+
+/* 头一行：顿数徽章 + 哪天哪顿 + 开饭时间 */
+.mc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(108, 86, 128, .1);
+  animation: fcUp .4s both;
+}
+.mc-badge {
+  flex: none;
+  width: 27px; height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 15px;
+  color: var(--accent);
+  background: radial-gradient(circle at 35% 28%, #ffffff, #f1e8f6 65%, #e2d5ec);
+  box-shadow: 0 2px 6px rgba(138, 107, 181, .16);
+}
+.mc-who { flex: 1; min-width: 0; text-align: left; }
+.mc-day {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .02em;
+  line-height: 1.25;
+}
+.mc-meta {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink3);
+  letter-spacing: .02em;
+}
+.mc-time {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px 3px 6px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(138, 107, 181, .1);
+}
+.mc-time .ic { font-size: 11px; }
+
+/* 菜名：一行一个，字号比运势卡的「宜/忌」大一号，颜色用正墨色 */
+.mc-dishes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 9px;
+  text-align: left;
+}
+.mc-dish {
+  display: flex;
+  /* 菜名长到折行时，序号贴着第一行，不要飘到两行中间 */
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 10px;
+  background: rgba(138, 107, 181, .065);
+  animation: mcDish .42s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+/* 菜多的时候隔行换一下底子，一串看下来不费眼 */
+.mc-dish:nth-child(even) { background: rgba(197, 138, 168, .07); }
+@keyframes mcDish {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+/* 序号小圆点：压住画面的重量，不跟菜名抢 */
+.mc-n {
+  flex: none;
+  width: 17px; height: 17px;
+  /* 跟第一行文字的中线对齐 */
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: linear-gradient(140deg, #a98cc9, #c58aa8);
+  box-shadow: 0 1px 3px rgba(138, 107, 181, .28);
+}
+.mc-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  letter-spacing: .015em;
+  word-break: break-word;
+}
+
+/* 没排菜：一块淡底子，把「去填」说清楚 */
+.mc-empty {
+  padding: 12px 10px 11px;
+  border-radius: 12px;
+  text-align: center;
+  background: rgba(108, 86, 128, .055);
+  animation: fcUp .45s .06s both;
+}
+.mc-empty-t {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.mc-empty-s {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+
+/* 底下一行：只在没排菜时出现，给个提示 */
+.mc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink3);
+  animation: fcUp .45s .2s both;
+}
+.mc-foot .ic { font-size: 11px; color: var(--accent); }
+
+/* ===== Claude 任务提醒卡片 =====
+   跟运势 / 食谱卡片同一套外壳（.fc），只换状态色：
+   成功绿、失败红、等确认橙、暂停灰紫。不刺眼，但一眼能分出是哪一种。 */
+.fc.ct { padding: 12px 13px 11px; }
+.ct-orb { font-size: 18px; }
+.fc.ct.ok .ct-orb { color: var(--good); background: radial-gradient(circle at 35% 28%, #fff, #eaf5ee 62%, #d9ebdf); }
+.fc.ct.err .ct-orb { color: var(--bad); background: radial-gradient(circle at 35% 28%, #fff, #fbeeec 62%, #f4ded9); }
+.fc.ct.ask .ct-orb { color: #c08a3e; background: radial-gradient(circle at 35% 28%, #fff, #fbf2e2 62%, #f4e5c9); }
+.fc.ct.pause .ct-orb { color: #8f8799; background: radial-gradient(circle at 35% 28%, #fff, #f4f2f6 62%, #e7e3ec); }
+
+.fc.ct.ok .fc-sign { color: var(--good); }
+.fc.ct.err .fc-sign { color: var(--bad); }
+.fc.ct.ask .fc-sign { color: #b07c2f; }
+
+/* 到点报食谱：外壳跟状态卡片一样，里面装的是食谱菜单（.mc-head / .mc-dishes）。
+   暖橙色，一眼跟「任务出结果」那种播报区分开。 */
+.fc.ct.meal { padding: 12px 13px 11px; }
+.fc.ct.meal .mc-badge {
+  color: #c08a3e;
+  background: radial-gradient(circle at 35% 28%, #fff, #fbf2e2 65%, #f4e5c9);
+  box-shadow: 0 2px 6px rgba(192, 138, 62, .18);
+}
+.fc.ct.meal .mc-dish { background: rgba(192, 138, 62, .075); }
+.fc.ct.meal .mc-dish:nth-child(even) { background: rgba(197, 138, 168, .07); }
+.fc.ct.meal .mc-n { background: linear-gradient(140deg, #d8a866, #c58aa8); }
+/* 菜单比一句话宽，卡片跟着放宽一点，菜名别挤成两行 */
+#bubble.alerting.mealcard { width: min(268px, calc(100vw - 14px)); }
+
+/* 正文：任务里最后那句话，最多三行，太长就省略 */
+.ct-line {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(108, 86, 128, .08);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink2);
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  animation: fcUp .45s .1s both;
+}
+
+/* 状态播报：卡片标题固定叫这个，下面再用颜色区分是哪一种 */
+.ct-kind {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-align: left;
+}
+.fc.ct.ok .ct-kind { color: var(--good); }
+.fc.ct.err .ct-kind { color: var(--bad); }
+.fc.ct.ask .ct-kind { color: #b07c2f; }
+.fc.ct.pause .ct-kind { color: #6f6878; }
+
+.ct-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--ink3);
+  animation: fcUp .45s .18s both;
+}
+.ct-foot .ic { font-size: 11px; color: var(--accent); }
+
+/* 左边：还剩几分几秒 + 还有几条 */
+.ct-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ct-left .ic { flex: none; }
+.ct-left-text { flex: none; font-variant-numeric: tabular-nums; }
+.ct-more {
+  flex: none;
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .1);
+  color: var(--ink2);
+}
+
+/* 「知道了」按钮：卡片要能点，这块区域得接收鼠标 */
+.ct-ack {
+  flex: none;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: filter .12s, transform .12s;
+}
+.ct-ack:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.ct-ack:active { transform: none; }
+.ct-ack.ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink2);
+}
+.ct-ack.ghost:hover { background: rgba(108, 86, 128, .08); color: var(--ink); }
+
+/* 播报卡片显示期间打开点击（平时气泡是穿透的） */
+#bubble.alerting {
+  pointer-events: auto;
+  width: min(250px, calc(100vw - 14px));
+  max-width: none;
+}
+
+/* 等确认的时候，卡片边框轻轻呼吸一下，比闪来闪去温和 */
+.fc.ct.ask { animation: ctBreathe 2.4s ease-in-out infinite; }
+@keyframes ctBreathe {
+  0%, 100% { box-shadow: inset 0 0 0 0 rgba(192, 138, 62, 0); }
+  50% { box-shadow: inset 0 0 0 2px rgba(192, 138, 62, .16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc.ct.ask { animation: none; }
+}
+
+/* ===== 右键菜单 ===== */
+#menu {
+  position: absolute;
+  min-width: 168px;
+  background: rgba(28, 30, 36, .96);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  padding: 6px;
+  opacity: 0;
+  transform: scale(.94);
+  transform-origin: top left;
+  pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+  z-index: 100;
+}
+#menu.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+#menu .item {
+  padding: 7px 12px;
+  font-size: 13px;
+  color: #e8e8ea;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#menu .item:hover { background: rgba(255, 255, 255, .1); }
+#menu .item.danger { color: #ff8a7a; }
+#menu .item.danger:hover { background: rgba(255, 90, 70, .16); }
+#menu .sep { height: 1px; background: rgba(255, 255, 255, .1); margin: 5px 4px; }
+#menu .label {
+  padding: 6px 12px 4px;
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: rgba(255, 255, 255, .35);
+}
+
+/* ===== 状态浮层（说话 / 倾听 / 思考的动效） ===== */
+#fx {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+#fx.show { opacity: 1; }
+
+/* 声波：说话时 */
+.soundwave {
+  position: absolute;
+  left: 50%; bottom: 40px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+.soundwave span {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #c9b4dc, #8a6bb5);
+  animation: wave 1s ease-in-out infinite;
+}
+.soundwave span:nth-child(1) { animation-delay: 0s; }
+.soundwave span:nth-child(2) { animation-delay: .15s; }
+.soundwave span:nth-child(3) { animation-delay: .3s; }
+.soundwave span:nth-child(4) { animation-delay: .45s; }
+.soundwave span:nth-child(5) { animation-delay: .6s; }
+@keyframes wave {
+  0%, 100% { height: 4px; opacity: .5; }
+  50% { height: 18px; opacity: 1; }
+}
+
+/* 倾听：扩散圆环 */
+.ring {
+  position: absolute;
+  left: 50%; bottom: 60px;
+  width: 40px; height: 40px;
+  margin-left: -20px;
+  border: 2px solid rgba(138, 107, 181, .55);
+  border-radius: 50%;
+  animation: ripple 1.8s ease-out infinite;
+}
+.ring:nth-child(2) { animation-delay: .6s; }
+.ring:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ripple {
+  0% { transform: scale(.4); opacity: .9; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* 思考：省略号 */
+.dots {
+  position: absolute;
+  left: 50%; bottom: 96px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+.dots span {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .85);
+  animation: dot 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: .18s; }
+.dots span:nth-child(3) { animation-delay: .36s; }
+@keyframes dot {
+  0%, 100% { transform: translateY(0); opacity: .35; }
+  50% { transform: translateY(-7px); opacity: 1; }
+}
+
+/* 睡觉：Z */
+.zzz {
+  position: absolute;
+  left: 62%; bottom: 100px;
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .75);
+  animation: zzz 2.4s ease-in-out infinite;
+}
+.zzz:nth-child(2) { animation-delay: .8s; font-size: 12px; left: 70%; bottom: 118px; }
+@keyframes zzz {
+  0% { transform: translateY(0) scale(.8); opacity: 0; }
+  30% { opacity: .9; }
+  100% { transform: translateY(-26px) scale(1.15); opacity: 0; }
+}
+
+/* 运势播报：角色周围飘的小星星 */
+.spark {
+  position: absolute;
+  display: flex;
+  font-size: 14px;
+  line-height: 1;
+  color: #c9b4dc;
+  animation: sparkFloat 2.2s ease-in-out infinite;
+}
+.spark .ic { filter: drop-shadow(0 0 4px rgba(201, 180, 220, .85)); }
+@keyframes sparkFloat {
+  0%   { opacity: 0; transform: translateY(5px) scale(.7) rotate(-10deg); }
+  35%  { opacity: 1; }
+  70%  { opacity: .9; transform: translateY(-8px) scale(1.1) rotate(8deg); }
+  100% { opacity: 0; transform: translateY(-16px) scale(.8) rotate(16deg); }
+}
+
+/* 旁边陪你：角色头顶冒出的小图标 */
+.evfx {
+  position: absolute;
+  left: 50%; bottom: 118px;
+  margin-left: -18px;
+  display: flex;
+  font-size: 30px;
+  line-height: 1;
+  color: #9a7bc2;
+  animation: evpop 1.6s ease-in-out infinite;
+}
+.evfx .ic { filter: drop-shadow(0 2px 4px rgba(138, 107, 181, .3)); }
+@keyframes evpop {
+  0%   { transform: translateY(4px) scale(.85); opacity: 0; }
+  25%  { opacity: 1; }
+  60%  { transform: translateY(-4px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(-12px) scale(.95); opacity: 0; }
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>定时提醒</title>
+<link rel="stylesheet" href="remind.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">定时提醒</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 添加：选时间 + 写内容 -->
+  <div id="addRow">
+    <input id="time" type="time" value="15:00">
+    <input id="text" type="text" placeholder="提醒我做什么？" autocomplete="off" maxlength="60">
+    <button id="add">加</button>
+  </div>
+
+  <!-- 几个常用的一键加 -->
+  <div id="quickRow">
+    <span class="quickLabel">常用</span>
+    <button class="quick" data-text="该喝水啦，顺便站起来动动">喝水</button>
+    <button class="quick" data-text="站起来伸个懒腰吧">伸懒腰</button>
+    <button class="quick" data-text="看看远处，让眼睛歇会儿">护眼</button>
+    <button class="quick" data-text="开会时间到啦">开会</button>
+  </div>
+
+  <ul id="list"></ul>
+
+  <footer id="foot">
+    <span id="count">还没有提醒</span>
+    <span id="hint">到点宠物会喊你</span>
+  </footer>
+
+  <script src="remind.js"></script>
+</body>
+</html>

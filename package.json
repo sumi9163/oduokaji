@@ -1,0 +1,85 @@
+{
+  "name": "desktop-pet",
+  "version": "2.2.3",
+  "description": "Pak Buddy · 桌面小宠物",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^44.4.3",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.aipet.desktop",
+    "productName": "Pak Buddy",
+    "copyright": "Pak Buddy",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "chatroom.js",
+      "email.js",
+      "fortune.js",
+      "tz.js",
+      "hexagram.js",
+      "clipboard-compat.js",
+      "vpet.js",
+      "friends.js",
+      "identity.js",
+      "feedback.js",
+      "visitdoor.js",
+      "stickers.js",
+      "asr.js",
+      "asr-worker.js",
+      "phone-upload.js",
+      "phone-cert.js",
+      "recordings.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "pak-bridge.js",
+      "!tools/**",
+      "!update-download/**",
+      "!dist/**",
+      "!dist-*/**",
+      "!_bak/**",
+      "!**/*.md",
+      "!**/*.bak",
+      "!**/*.bak-*"
+    ],
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Pak Buddy-安装包-${version}.${ext}",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Pak Buddy",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "compression": "maximum"
+  }
+}

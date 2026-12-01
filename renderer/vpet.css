@@ -1,0 +1,1650 @@
+/* ============================================================
+   云养宠窗口
+   上半屏是「小场景」，宠物站在草地上；下面是名字、等级、四条状态和按钮。
+   通用颜色在 theme.css 里，这里只排这个窗口自己的样子。
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body { display: flex; flex-direction: column; }
+
+/* ===== 顶栏 ===== */
+#bar {
+  flex: none;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 14px;
+  -webkit-app-region: drag;
+}
+#title { flex: 1; font-size: 13px; font-weight: 600; }
+#close {
+  -webkit-app-region: no-drag;
+  width: 26px; height: 26px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ===== 领养页 ===== */
+#adopt {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 16px 14px;
+  overflow-y: auto;
+}
+.hero {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid var(--line);
+}
+.heroOrb {
+  flex: none;
+  width: 44px; height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f3e6f1, #e7e0f7);
+  color: var(--accent-deep);
+  font-size: 21px;
+}
+.heroText h2 { font-size: 14px; font-weight: 600; }
+.heroText p { margin-top: 3px; font-size: 11.5px; color: var(--ink2); line-height: 1.5; }
+
+/* 动物多了以后一行放不下，改成自动换行的小格子 */
+.kindTabs { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
+.kindTabs button {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .68);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .16s;
+}
+.kindTabs button .ic { font-size: 14px; }
+.kindTabs button:hover { border-color: var(--accent-soft); color: var(--ink); }
+.kindTabs button.on {
+  background: linear-gradient(135deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .14));
+  border-color: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.variantGrid {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.variantGrid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .7);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+.variantGrid button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(90, 60, 120, .09); }
+.variantGrid button.on {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .96), rgba(240, 232, 248, .92));
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .13);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+.variantGrid .vp-thumb { width: 72px; height: 72px; }
+
+.nameRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 0 10px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .7);
+  color: var(--ink3);
+}
+.nameRow:focus-within { border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(138, 107, 181, .12); }
+.nameRow input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.nameRow input::placeholder { color: var(--ink3); }
+#adoptGo {
+  flex: none;
+  height: 30px;
+  margin-right: 5px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 领养页和养宠页二选一，另一个要真正消失（display:flex 会盖掉 hidden 的默认样式） */
+#adopt[hidden], #main[hidden] { display: none; }
+
+.hint { font-size: 11px; color: var(--ink3); line-height: 1.6; padding: 0 2px; }
+.hint.err { color: var(--bad); }
+
+/* ===== 养上了 ===== */
+#main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+/* ---- 小场景 ---- */
+.scene {
+  position: relative;
+  flex: 1 1 196px;
+  min-height: 150px;
+  max-height: 340px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #f4f0fa 0%, #f7eef1 52%, #eef4ec 100%);
+  box-shadow: inset 0 -14px 30px rgba(120, 150, 120, .07);
+}
+/* 里面那层天空。只认场景的直接子元素：
+   养鹰的时候场景自己也会带上 sky 这个类，不加 > 的话
+   会把整个场景变成铺满窗口的绝对定位层，布局全乱 */
+.scene > .sky { position: absolute; inset: 0; pointer-events: none; }
+.cloud {
+  position: absolute;
+  width: 46px; height: 15px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .78);
+  filter: blur(.3px);
+}
+.cloud::before, .cloud::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+.cloud::before { width: 20px; height: 20px; left: 8px; top: -9px; }
+.cloud::after { width: 15px; height: 15px; right: 9px; top: -6px; }
+.c1 { left: 8%; top: 20px; animation: cloudDrift 26s ease-in-out infinite alternate; }
+.c2 { right: 12%; top: 44px; transform: scale(.8); opacity: .8; animation: cloudDrift 34s ease-in-out infinite alternate-reverse; }
+@keyframes cloudDrift { to { transform: translateX(22px); } }
+
+.ground {
+  position: absolute;
+  left: -6%; right: -6%;
+  bottom: -26px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #cfe0c6, #bcd2b3);
+  opacity: .8;
+  /* 地面在 HTML 里排在宠物后面，又不透明，不压下去就会把脚盖住。
+     也不该接鼠标：点到脚上其实是点到地面，摸摸就没反应了 */
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 宠物、来访的宠物、点按提示、小粒子，都要浮在地面上面。
+   室内（蟑螂）和黄皮那两处本来各写了一遍，别的场景漏了 ——
+   猫狗龟鹰恐龙都踩在草里，脚被地面啃掉一截。
+   这里统一抬一层，各场景就不用再各写一遍了。 */
+/* 自家那只（.petWrap）比来客那一层（.visitorLayer）再高一层：
+   客人挤到它边上时，该被它挡住一点点，才像「站在旁边」，
+   而不是一张图糊在它脸上。 */
+.scene .petWrap { z-index: 2; }
+.scene .visitorLayer,
+.scene .tapHint,
+.scene .fxLayer { z-index: 1; }
+
+/* 鱼：整个场景换成水底，鱼浮在水里 */
+.scene.aquatic {
+  background: linear-gradient(180deg, #eaf4fb 0%, #d7ebf7 46%, #c3e0ef 100%);
+  box-shadow: inset 0 -18px 34px rgba(90, 140, 180, .12);
+}
+.scene.aquatic .cloud { display: none; }
+.scene.aquatic .ground {
+  background: linear-gradient(180deg, #e3d9c2, #d2c4a6);
+  opacity: .9;
+}
+/* 蟑螂：住屋里，背景是墙 + 木地板，触角会轻轻摆 */
+.scene.indoor {
+  background: linear-gradient(180deg, #f6efe6 0%, #f2e7d8 58%, #e6d3b8 100%);
+  box-shadow: inset 0 -18px 34px rgba(140, 105, 70, .1);
+}
+.scene.indoor .cloud { display: none; }
+.scene.indoor .ground {
+  border-radius: 0;
+  left: 0; right: 0; bottom: 0;
+  height: 42%;
+  background:
+    repeating-linear-gradient(90deg, rgba(150, 110, 70, .12) 0 1px, transparent 1px 46px),
+    linear-gradient(180deg, #dcc4a4, #cdb08c);
+  opacity: 1;
+  /* 地板在 HTML 里排在宠物后面，又不透明，会把整只蟑螂盖住。
+     往下压一层，让它只当背景 */
+  z-index: 0;
+}
+/* 宠物、来访的宠物、点按提示都要浮在地板上面。
+   喂食喝水冒的小粒子也算：它们从宠物脚下往上飘，正好在地板这块，
+   不抬上来的话会被地板吃掉 */
+.scene.indoor .petWrap,
+.scene.indoor .visitorLayer,
+.scene.indoor .tapHint,
+.scene.indoor .fxLayer { z-index: 1; }
+/* 上面这条把自家那只也压到了 1，跟来客同一层了 —— 这里再抬回来，
+   不然室内场景里客人会盖住自家宠物（选择器写得更具体，才压得住） */
+.scene.indoor .petWrap { z-index: 2; }
+/* 墙和地板之间一条踢脚线 */
+.scene.indoor .ground::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 5px;
+  background: rgba(120, 88, 58, .16);
+}
+.scene.indoor .ground::after { display: none; }
+.scene.indoor .petWrap { bottom: 20px; }
+/* 爬的时候六条腿和触角轻轻晃 */
+.scene.indoor .vp-bob { animation: roachCrawl 2.6s ease-in-out infinite; transform-origin: 60px 96px; }
+@keyframes roachCrawl {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-1.6deg); }
+  75% { transform: translateX(3px) rotate(1.6deg); }
+}
+.scene.indoor .vp-antennae { animation: antennaSway 2.2s ease-in-out infinite; transform-origin: 60px 30px; }
+@keyframes antennaSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.scene.indoor .vp-legs { animation: legsSkitter 1.1s steps(2, end) infinite; }
+@keyframes legsSkitter {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .72; }
+}
+
+/* 蟑螂偶尔会张开翅膀飞一会儿（随机触发，见 vpet.js 的 scheduleRoachFly）。
+   飞的时候换成横着的那张图，脚离地悬在半空，一边抖一边上下飘。
+   下面这条选择器比上面爬行的 roachCrawl 更具体，所以飞的时候不会打架。 */
+.scene.indoor .vp-photo.vp-fly {
+  animation: roachHover .42s ease-in-out infinite alternate;
+  transform-origin: 50% 70%;
+}
+@keyframes roachHover {
+  from { transform: translateY(0) rotate(-2.2deg); }
+  to   { transform: translateY(-6px) rotate(2.2deg); }
+}
+/* 翅膀在抖：整张图轻微缩放，看着像在扇 */
+.scene.indoor .vp-photo.vp-fly .vp-photo-img {
+  animation: roachWingBeat .16s linear infinite alternate;
+}
+@keyframes roachWingBeat {
+  from { transform: scaleY(1); }
+  to   { transform: scaleY(1.045); }
+}
+/* 飞起来以后影子该淡一点、小一点 */
+.scene.indoor .vp-photo.vp-fly .vp-photo-shadow { opacity: .07; }
+/* 飞着的时候被摸 / 被拦下，还是要弹一下、抖一下 ——
+   上面那两条飞行动画的权重更高，得单独盖回来 */
+.scene.indoor .petWrap.happy .vp-photo.vp-fly { animation: petHop .55s var(--ease); }
+.scene.indoor .petWrap.shake .vp-photo.vp-fly { animation: petShake .4s ease-in-out; }
+
+.scene.aquatic .petWrap { bottom: 26px; }
+/* 鱼不是站在地上，是浮着轻轻摆 */
+.scene.aquatic .vp-bob { animation: fishSwim 4.2s ease-in-out infinite; transform-origin: 56px 64px; }
+@keyframes fishSwim {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+/* 水里的小气泡，慢慢往上飘 */
+.scene.aquatic::before,
+.scene.aquatic::after {
+  content: "";
+  position: absolute;
+  bottom: 34px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1.2px solid rgba(255, 255, 255, .85);
+  background: rgba(255, 255, 255, .3);
+  animation: aquaBubble 5.5s linear infinite;
+}
+.scene.aquatic::before { left: 22%; }
+.scene.aquatic::after { left: 74%; width: 5px; height: 5px; animation-duration: 7s; animation-delay: 2.2s; }
+@keyframes aquaBubble {
+  0% { opacity: 0; transform: translateY(0) scale(.8); }
+  20% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-120px) scale(1.15); }
+}
+/* 鹰：住在高空，背景是蓝天和远处的山，翅膀偶尔扇一下 */
+/* 远处的山直接画在背景里，这样永远不会挡到小鹰 */
+.scene.sky {
+  background:
+    radial-gradient(ellipse 46% 60px at 20% 100%, rgba(197, 218, 231, .75), rgba(197, 218, 231, 0) 72%),
+    radial-gradient(ellipse 44% 44px at 82% 100%, rgba(206, 224, 234, .65), rgba(206, 224, 234, 0) 72%),
+    linear-gradient(180deg, #e3f0fd 0%, #d6e9fb 42%, #e8f3ee 100%);
+  box-shadow: inset 0 -18px 34px rgba(90, 130, 180, .1);
+}
+.scene.sky .cloud { background: rgba(255, 255, 255, .92); }
+.scene.sky .ground {
+  height: 54px;
+  bottom: -20px;
+  background: linear-gradient(180deg, #c3dcc4, #a9caae);
+  opacity: .75;
+}
+.scene.sky .petWrap { bottom: 16px; }
+.scene.sky .vp-wing {
+  transform-box: fill-box;
+  animation: wingFlap 3.6s ease-in-out infinite;
+}
+.scene.sky .vp-wing-l { transform-origin: 100% 20%; }
+.scene.sky .vp-wing-r { transform-origin: 0% 20%; animation-delay: .1s; }
+@keyframes wingFlap {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  45% { transform: rotate(-5deg) scaleY(1.06); }
+  60% { transform: rotate(-2deg) scaleY(1.02); }
+}
+.scene.sky .vp-tail { transform-box: fill-box; transform-origin: 50% 0%; animation: tailSway 3s ease-in-out infinite; }
+
+/* 恐龙：远古世界，背景是暖色的天和火山剪影，尾巴慢慢摆 */
+.scene.jurassic {
+  background: linear-gradient(180deg, #fdeee0 0%, #fbe3cd 46%, #efe3cd 100%);
+  box-shadow: inset 0 -18px 34px rgba(150, 110, 70, .1);
+}
+.scene.jurassic .cloud { background: rgba(255, 240, 226, .9); }
+.scene.jurassic .ground {
+  height: 64px;
+  bottom: -24px;
+  background: linear-gradient(180deg, #d8cfa8, #c4b98d);
+  opacity: .8;
+}
+/* 远处的火山 */
+.scene.jurassic::before {
+  content: "";
+  position: absolute;
+  left: 54%; right: -6%;
+  bottom: 26px;
+  height: 74px;
+  background: linear-gradient(180deg, #c9a894, #b08e7c);
+  clip-path: polygon(0 100%, 34% 6%, 46% 30%, 58% 6%, 100% 100%);
+  opacity: .38;
+}
+/* 恐龙放大了三倍，个子高，脚底再往下压一点，把上头的空当留给它 */
+.scene.jurassic .petWrap { bottom: 4px; }
+.scene.jurassic .vp-tail { transform-box: fill-box; transform-origin: 90% 30%; animation: tailSway 2.8s ease-in-out infinite; }
+@keyframes tailSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg); }
+}
+.scene.jurassic .vp-bob { animation: dinoStep 3.4s ease-in-out infinite; transform-origin: 60px 100px; }
+@keyframes dinoStep {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  40% { transform: translateY(-2px) rotate(-.8deg); }
+  70% { transform: translateY(-1px) rotate(.8deg); }
+}
+
+/* 黄皮：暖阳小屋。
+   屋子是内嵌 SVG 画的（见 vpet.html 里的 .sunroomArt）——
+   木纹、窗棂、叶子这些形状，CSS 渐变画不出来，硬画不是圆点就是方格纸。
+   这里只管底色、层次和那点晃动。
+   底色是奶油色，跟宠物那几张手绘图是同一种暖调； */
+.scene.sunroom {
+  background: linear-gradient(180deg, #fdf8ea 0%, #fbf3e0 58%, #f4e9d2 100%);
+  box-shadow: inset 0 -16px 32px rgba(150, 120, 70, .08);
+}
+/* 屋里看不见天，云就不画了 */
+.scene.sunroom .cloud { display: none; }
+/* 地板和屋里的东西都画在那张 SVG 里了，底下这层别重复 */
+.scene.sunroom .ground { display: none; }
+/* 屋子画在天空那层里，宠物要浮在它上面 */
+.scene.sunroom .petWrap,
+.scene.sunroom .visitorLayer,
+.scene.sunroom .tapHint,
+.scene.sunroom .fxLayer { z-index: 1; }
+/* 同上：自家那只再抬一层，别被客人盖住 */
+.scene.sunroom .petWrap { z-index: 2; }
+/* 那张画平时不出现，只有黄皮的时候才露出来 */
+.sceneArt { display: none; }
+.scene.sunroom .sceneArt {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sceneArt svg { display: block; position: absolute; }
+/* 只放渐变和图形定义的那张，不占地方 */
+.sceneArt .wDefs { width: 0; height: 0; }
+/* 墙 + 光：铺满 */
+.sceneArt .wWall { inset: 0; width: 100%; height: 100%; }
+/* 窗：贴住左上，按高度缩放。
+   用 meet（不是 slice）—— 窗口拉宽时窗不会跟着变胖，只会往边上靠。
+   宽高都写死：SVG 是替换元素，只给 left/top 它会按自己的比例算尺寸 */
+.sceneArt .wWin { left: 0; top: 0; width: 34%; height: 66%; }
+/* 地板：贴住底边。太厚会像一堵土墙，只留三成 */
+.sceneArt .wFloor { left: 0; bottom: 0; width: 100%; height: 30%; }
+/* 屋里的东西：贴住右下 */
+.sceneArt .wRight { right: 0; bottom: 0; width: 22%; height: 62%; }
+/* 黄皮放大两倍，个子高，脚底往下压一点，把上面的空当留给它 */
+.scene.sunroom .petWrap { bottom: 4px; }
+/* 这四只圆滚滚的，站着的时候轻轻晃一下肚子 */
+.scene.sunroom .vp-bob { animation: huangpiWobble 3.6s ease-in-out infinite; transform-origin: 60px 100px; }
+@keyframes huangpiWobble {
+  0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
+  50% { transform: translateY(-1px) scaleY(.97) scaleX(1.025); }
+}
+
+/* 猫：午后的小花园 —— 暖阳 + 草地上零星的野花 */
+.scene.meadow {
+  background:
+    radial-gradient(circle at 84% 12%, rgba(255, 232, 168, .9), rgba(255, 232, 168, 0) 42%),
+    linear-gradient(180deg, #fdf4e4 0%, #f7f0df 46%, #edf2dd 100%);
+  box-shadow: inset 0 -16px 32px rgba(150, 170, 120, .1);
+}
+.scene.meadow .ground {
+  background: linear-gradient(180deg, #d9e7c4, #c3d7a9);
+  opacity: .9;
+}
+.scene.meadow::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 34px;
+  height: 26px;
+  background-image:
+    radial-gradient(circle, rgba(243, 183, 196, .9) 2.4px, transparent 2.7px),
+    radial-gradient(circle, rgba(247, 217, 138, .9) 2.1px, transparent 2.4px),
+    radial-gradient(circle, rgba(195, 178, 224, .85) 2.2px, transparent 2.5px);
+  background-size: 74px 26px, 52px 26px, 93px 26px;
+  background-position: 10px 16px, 34px 6px, 62px 19px;
+  opacity: .75;
+}
+
+/* 狗：自家后院 —— 白篱笆 + 一块更黄的草坪 */
+.scene.yard {
+  background: linear-gradient(180deg, #e4f1fb 0%, #eef6ee 50%, #e3efd6 100%);
+}
+.scene.yard .ground {
+  background: linear-gradient(180deg, #d2e6b6, #b9d49b);
+  opacity: .92;
+}
+.scene.yard::before {
+  content: "";
+  position: absolute;
+  left: -2%; right: -2%; bottom: 26px;
+  height: 52px;
+  background:
+    /* 两道横栏 */
+    linear-gradient(180deg, transparent 0 12px, rgba(255, 255, 255, .9) 12px 17px, transparent 17px 32px, rgba(255, 255, 255, .9) 32px 37px, transparent 37px),
+    /* 竖着的白篱笆 */
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .96) 0 9px, rgba(255, 255, 255, 0) 9px 25px);
+  opacity: .95;
+  filter: drop-shadow(0 1px 0 rgba(140, 160, 130, .18));
+}
+
+/* 龟：池塘边 —— 水色偏青，水面上有波纹和荷叶 */
+.scene.pond {
+  background: linear-gradient(180deg, #edf7e9 0%, #dcefe0 44%, #cfe9e6 100%);
+  box-shadow: inset 0 -18px 34px rgba(90, 150, 140, .12);
+}
+.scene.pond .ground {
+  height: 86px;
+  bottom: -34px;
+  background: linear-gradient(180deg, #cbe3c3, #a9cfc7);
+  opacity: .95;
+}
+.scene.pond::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 96px 12px at 28% 86%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 72%),
+    radial-gradient(ellipse 68px 9px at 74% 93%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 72%);
+}
+.scene.pond .ground::before {
+  content: "";
+  position: absolute;
+  left: 7%; top: 4px;
+  width: 54px; height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #a8cc98, #8fbb84);
+  opacity: .8;
+  box-shadow:
+    150px 16px 0 -3px #9cc48f,
+    96px 4px 0 -6px #a6c99a;
+}
+
+.ground::after {
+  content: "";
+  position: absolute;
+  left: 16%; right: 16%; top: 8px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .4);
+  filter: blur(4px);
+}
+
+/* 宠物大小跟着窗口高度走：窗口拉高，它也变大，但不会顶到场景上沿 */
+#main { --pet: clamp(118px, 26vh, 200px); }
+.petWrap {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: min(var(--pet), 82%);
+  height: min(var(--pet), calc(100% - 26px));
+  margin-left: calc(min(var(--pet), 82%) / -2);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 92%;
+  transition: transform .2s var(--ease);
+}
+.petWrap .vp-svg { width: 100%; height: 100%; overflow: visible; }
+/* 轻轻上下呼吸 */
+.petWrap .vp-bob { animation: petBob 3.2s ease-in-out infinite; transform-origin: 60px 100px; }
+@keyframes petBob {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.015); }
+}
+/* 被摸 / 被喂的时候弹一下 */
+.petWrap.happy .vp-bob { animation: petHop .55s var(--ease); }
+@keyframes petHop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.04, .96); }
+  65% { transform: translateY(0) scale(.97, 1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+.petWrap.shake .vp-bob { animation: petShake .4s ease-in-out; }
+@keyframes petShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px) rotate(-2deg); }
+  75% { transform: translateX(4px) rotate(2deg); }
+}
+.petWrap { cursor: pointer; }
+
+/* 宠物脚下一团很淡的光，慢慢呼吸，让它在场景里「站得住」 */
+.petGlow {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: min(66%, 190px);
+  height: min(66%, 190px);
+  margin-left: calc(min(66%, 190px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 236, .95), rgba(255, 250, 236, 0) 68%);
+  pointer-events: none;
+  animation: glowBreathe 5.2s ease-in-out infinite;
+}
+@keyframes glowBreathe {
+  0%, 100% { opacity: .5; transform: scale(.94); }
+  50% { opacity: .85; transform: scale(1.04); }
+}
+
+/* 点宠物能摸摸它，但画面上看不出来，所以给个小手提示。
+   挂在宠物头顶上方，不挡脸；只在第一次打开时出现，摸过一次就不再打扰。 */
+.tapHint {
+  position: absolute;
+  left: 50%;
+  /* 默认先按宠物高度估一个位置，脚本会量实际位置再校正 */
+  bottom: calc(20px + min(var(--pet), calc(100% - 26px)));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px 0 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(138, 107, 181, .3);
+  box-shadow: 0 4px 12px rgba(90, 60, 120, .14);
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: tapFloat 2.4s ease-in-out infinite;
+}
+.tapHint[hidden] { display: none; }
+.tapHint .tapHand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px; height: 15px;
+  font-size: 15px;
+  color: var(--accent);
+  animation: tapTap 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes tapFloat {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -3px); }
+}
+/* 小手轻轻按两下 */
+@keyframes tapTap {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  40% { transform: translateY(-2px) rotate(4deg); }
+  70% { transform: translateY(0) rotate(-2deg); }
+}
+
+/* 变身：场景右上角一颗小按钮。
+   放在场景里而不是下面那排照顾按钮里 —— 它不是「照顾它」，
+   是「让桌面上那只变成它」，两回事，混在一起容易点错。 */
+.lookBtn {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  /* 压在宠物上面，但要让开气泡（气泡是 5）—— 气泡偶尔会撑到右上角 */
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px 0 7px;
+  border-radius: 99px;
+  border: 1px solid rgba(138, 107, 181, .32);
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 3px 10px rgba(90, 60, 120, .13);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+.lookBtn:hover { background: #fff; border-color: var(--accent-soft); transform: translateY(-1px); }
+.lookBtn:active { transform: translateY(0) scale(.96); }
+.lookBtn .ic { font-size: 12px; }
+/* 已经变着身：按钮反过来，点一下是变回去 */
+.lookBtn.on {
+  background: linear-gradient(140deg, #a98ad0, #c58aa8);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(138, 107, 181, .34);
+}
+.lookBtn.on:hover { background: linear-gradient(140deg, #a180cb, #c07f9f); }
+/* 变身的那一下闪一闪，让人知道点着了 */
+.lookBtn.pop { animation: lookPop .5s var(--ease); }
+@keyframes lookPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+/* 它出门了：家里这只不画出来（同一只宠物不能同时在两个地方），
+   场景左上角挂一条「在谁家 + 叫回来」。
+   和变身按钮分左右两个角，挤在一起的时候不会叠。 */
+.awayBar {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 110px);
+  height: 24px;
+  padding: 0 4px 0 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(200, 150, 90, .34);
+  background: rgba(255, 251, 242, .94);
+  box-shadow: 0 3px 10px rgba(120, 90, 50, .13);
+  font-size: 10.5px;
+  color: #8a6534;
+  animation: awayIn .3s var(--ease);
+}
+.awayBar[hidden] { display: none; }
+@keyframes awayIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.awayText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.awayBtn {
+  flex: none;
+  height: 18px;
+  padding: 0 9px;
+  border-radius: 99px;
+  border: none;
+  background: linear-gradient(140deg, #f0b968, #e29a56);
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+.awayBtn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.awayBtn:active { transform: scale(.94); }
+/* 出门的时候家里那只淡掉。不是直接删掉 —— 淡出去才有「它走了」的感觉 */
+.scene.away .petWrap {
+  opacity: 0;
+  transform: scale(.86);
+  pointer-events: none;
+  /* 把 left 一起写进来：.petWrap 原本就靠 left 慢慢挪，
+     这里只写 transform 会把那条过渡顶掉 */
+  transition: opacity .45s var(--ease), transform .45s var(--ease), left .45s var(--ease);
+}
+
+/* 点宠物时脚边荡开一圈水波，点没点中一眼就知道 */
+.tapRipple {
+  position: absolute;
+  width: 18px; height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(138, 107, 181, .55);
+  pointer-events: none;
+  animation: tapRipple .62s ease-out forwards;
+}
+@keyframes tapRipple {
+  0% { opacity: .8; transform: scale(.5); }
+  100% { opacity: 0; transform: scale(3.4); }
+}
+
+/* 名字旁边五颗小点：亮几颗就是第几阶段，一眼看出养到哪了 */
+.stageDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.stageDots i {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(122, 95, 168, .18);
+  transition: background .25s, transform .25s;
+}
+.stageDots i.on {
+  background: linear-gradient(140deg, #a98ad0, #c58aa8);
+  transform: scale(1.15);
+}
+.stageDots i.now {
+  box-shadow: 0 0 0 2px rgba(169, 138, 208, .2);
+}
+
+/* 龟用的是手绘照片：外面套一个和 SVG 一样的 120×120 方框，
+   图按比例摆在框里，心情小装饰单独一层，位置和线条画版本对得上 */
+.vp-photo { position: relative; display: block; width: 100%; height: 100%; container-type: size; }
+/* 和 SVG 的 viewBox 一样：取宽高里小的那个做正方形，居中摆放 */
+.vp-photo-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  transform: translate(-50%, -50%);
+}
+.vp-photo-img {
+  position: absolute;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.vp-photo-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.vp-photo-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 10.8%;
+  height: 7%;
+  /* --flyLift 是起飞时整只往上提了多少（见 vpet.js 的 liftFly）。
+     影子得按这个数往下补回来，留在原地 —— 不然会跟着飘到半空，
+     一看就不像飞，倒像整只连影子一起被拎起来了 */
+  transform: translateX(-50%) translateY(var(--flyLift, 0px));
+  /* 跟宠物一起升 / 降，速度对上了影子才不会中途掉到地板底下 */
+  transition: transform .2s var(--ease);
+  border-radius: 50%;
+  background: #6b5a7a;
+  opacity: .12;
+}
+/* 照片版的呼吸动画以脚底为轴，跟线条画保持一致 */
+.petWrap .vp-photo.vp-bob { transform-origin: 50% 88%; }
+
+/* ===== 头顶的气泡 =====
+   就一行：一枚跟着心情变色的小标签，后面跟着它说的话。
+   标签的颜色和字就是它现在的状态，具体的四格数值在下面的状态面板里看。 */
+.bubble {
+  --m: #7a669c;              /* 心情主色，跟着下面 .bubble.happy 这些走 */
+  --m-soft: rgba(122, 102, 156, .12);
+  position: absolute;
+  left: 50%;
+  /* 具体位置由脚本按宠物头顶量出来（见 vpet.js 的 placeBubble），
+     这里给个兜底值，万一量不到也不会贴到场景顶边 */
+  top: 90px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  /* 不写 width 的话，绝对定位的元素只会分到「右半边」的宽度，
+     长句子会被挤成三四行。这里让它先按内容撑开，再由 max-width 封顶 */
+  width: max-content;
+  max-width: 88%;
+  padding: 6px 12px 6px 7px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .96);
+  /* 一圈极淡的描边 + 两层阴影：近处贴边、远处散开，看起来是轻轻浮着的 */
+  box-shadow:
+    0 0 0 1px rgba(138, 107, 181, .1),
+    0 10px 22px -12px rgba(70, 44, 96, .34),
+    0 2px 6px -3px rgba(70, 44, 96, .1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -3px) scale(.94);
+  transform-origin: 50% 100%;
+  transition:
+    opacity .16s ease,
+    transform .34s cubic-bezier(.34, 1.5, .64, 1);
+}
+.bubble.on {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+/* 底部小尖角，指向正在说话的那只。跟气泡同色，边上补一条细线。
+   横向位置由脚本写进 --bubTail（见 vpet.js 的 placeBubble）：
+   自家那只站中间、来客分两边，气泡跟着人走，尖角也得跟着走，
+   不然会指着旁边一只，看着像它在说话 */
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--bubTail, 50%);
+  bottom: -5px;
+  width: 10px; height: 10px;
+  margin-left: -5px;
+  border-radius: 0 0 2px 0;
+  background: #fff;
+  border-right: 1px solid rgba(138, 107, 181, .1);
+  border-bottom: 1px solid rgba(138, 107, 181, .1);
+  box-shadow: 3px 3px 5px -3px rgba(70, 44, 96, .16);
+  transform: rotate(45deg);
+}
+
+/* 左边那枚心情小标签：颜色跟着心情走，一眼就知道它现在怎么样 */
+.bub-mood {
+  flex: none;
+  margin-top: 1px;
+  padding: 2px 7px 3px;
+  border-radius: 99px;
+  background: var(--m-soft);
+  color: var(--m);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color .3s, background .3s;
+}
+.bub-line {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #4a3f56;
+  word-break: break-word;
+}
+
+/* 场景实在太矮的时候收一收：只留那句话，标签先藏起来，免得压住宠物 */
+.bubble.compact { padding: 5px 10px; border-radius: 12px; }
+.bubble.compact .bub-mood { display: none; }
+
+/* 心情一变，气泡轻轻弹一下；该照顾时小标签慢慢呼吸 */
+.bubble.flash { animation: bubPop .5s var(--ease); }
+@keyframes bubPop {
+  0% { transform: translate(-50%, 0) scale(1); }
+  40% { transform: translate(-50%, -2px) scale(1.04); }
+  100% { transform: translate(-50%, 0) scale(1); }
+}
+.bubble.need .bub-mood { animation: bubMoodBreath 2.6s ease-in-out infinite; }
+@keyframes bubMoodBreath {
+  0%, 100% { box-shadow: 0 0 0 0 var(--m-soft); }
+  50% { box-shadow: 0 0 0 4px var(--m-soft); }
+}
+
+/* 每种心情一套颜色 */
+.bubble.happy { --m: #c25d88; --m-soft: rgba(194, 93, 136, .14); }
+.bubble.normal { --m: #7a669c; --m-soft: rgba(122, 102, 156, .13); }
+.bubble.hungry { --m: #c4762c; --m-soft: rgba(196, 118, 44, .14); }
+.bubble.thirsty { --m: #3f7fb5; --m-soft: rgba(63, 127, 181, .14); }
+.bubble.dirty { --m: #8a6f4e; --m-soft: rgba(138, 111, 78, .14); }
+.bubble.sleepy { --m: #615e8e; --m-soft: rgba(97, 94, 142, .14); }
+.bubble.sad { --m: #7d6f84; --m-soft: rgba(125, 111, 132, .14); }
+
+/* 喂食 / 喝水的小粒子 */
+.fxLayer { position: absolute; inset: 0; pointer-events: none; }
+.fx {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  font-size: 13px;
+  color: #7a5fa8;
+  opacity: 0;
+  animation: fxUp .9s ease-out forwards;
+}
+@keyframes fxUp {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -46px) scale(1.1); }
+}
+.fx.drop { color: #6fa8d8; }
+.fx.food { color: #c58a4e; }
+.fx.heart { color: #d47f9a; }
+.fx.clean { color: #7fb08a; }
+.fx.beat { color: #c2534f; font-weight: 700; }
+
+/* ---- 名字 / 等级 ---- */
+.headRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+.who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; }
+.who b { font-size: 14px; font-weight: 600; }
+.stageTag {
+  font-size: 10.5px;
+  color: var(--accent-deep);
+  background: rgba(138, 107, 181, .11);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+.mini {
+  flex: none;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .7);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .14s;
+}
+.mini:hover { color: var(--ink); border-color: var(--accent-soft); background: #fff; }
+
+.lvRow { flex: none; padding: 0 2px; }
+.lvTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--ink3);
+  margin-bottom: 4px;
+}
+.lvTop #lvText { color: var(--accent-deep); font-weight: 600; }
+.lvBar { height: 6px; border-radius: 99px; background: rgba(108, 86, 128, .1); overflow: hidden; }
+#lvFill {
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d7c3e6, #a98bc9, #c58aa8);
+  transition: width .5s var(--ease);
+}
+
+/* ---- 状态面板 ----
+   上面一行：左边「状态」，右边一颗跟着心情变色的小标；
+   中间四格数值，条 + 数字都看得见；
+   下面一行是它现在想说的话（饿了、渴了会换成对应的一句）。 */
+.stats {
+  --m: #7a669c;              /* 心情主色 */
+  --m-soft: rgba(122, 102, 156, .12);
+  flex: none;
+  padding: 8px 10px 9px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .58));
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px -10px rgba(84, 56, 112, .45);
+}
+.statsHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.sTitle {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--ink3);
+}
+/* 心情小标：一颗小圆点 + 图标 + 两个字，颜色整套跟着心情换 */
+.moodTag {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 9px 0 7px;
+  border-radius: 99px;
+  background: var(--m-soft);
+  color: var(--m);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color .3s, background .3s;
+}
+.moodTag .ic { font-size: 12px; }
+.moodTag::before {
+  content: "";
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--m-soft);
+}
+/* 要照顾的那几种：小标轻轻跳，让人一眼看见 */
+.moodTag.need { animation: moodNudge 2.4s ease-in-out infinite; }
+@keyframes moodNudge {
+  0%, 62%, 100% { transform: translateY(0); }
+  70% { transform: translateY(-2px); }
+  78% { transform: translateY(0); }
+  86% { transform: translateY(-1px); }
+}
+/* 心情一变弹一下 */
+.moodTag.flash { animation: moodPop .5s var(--ease); }
+@keyframes moodPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.13); }
+  100% { transform: scale(1); }
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+}
+.stat { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.stat .ic { font-size: 12.5px; color: var(--ink3); flex: none; transition: color .3s; }
+.stat .lbl { font-size: 10.5px; color: var(--ink2); flex: none; width: 24px; }
+.stat .bar {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .1);
+  overflow: hidden;
+}
+.stat .bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: #a98bc9;
+  transition: width .45s var(--ease), background .3s;
+}
+.stat .num {
+  flex: none;
+  width: 24px;
+  text-align: right;
+  font-size: 9.5px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+  transition: color .3s;
+}
+.stat.food .bar i { background: linear-gradient(90deg, #e6c39a, #d9a26a); }
+.stat.water .bar i { background: linear-gradient(90deg, #a9cfea, #7fb2d8); }
+.stat.mood .bar i { background: linear-gradient(90deg, #e6b9ca, #cf8fa8); }
+.stat.clean .bar i { background: linear-gradient(90deg, #b6d6be, #8dbb9a); }
+.stat.low .bar i { background: linear-gradient(90deg, #e0a49b, #cf7a6f) !important; }
+.stat.low .ic { color: #c0736b; }
+.stat.low .num { color: #c0736b; font-weight: 600; }
+
+/* 现在想说的话 */
+.moodTip {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(138, 107, 181, .18);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moodTip::before {
+  content: "";
+  display: inline-block;
+  width: 4px; height: 4px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--m);
+  vertical-align: 2px;
+}
+
+/* 各种心情一套颜色（面板和里面所有东西都跟着走） */
+.stats.happy { --m: #c25d88; --m-soft: rgba(194, 93, 136, .13); }
+.stats.normal { --m: #7a669c; --m-soft: rgba(122, 102, 156, .12); }
+.stats.hungry { --m: #c4762c; --m-soft: rgba(196, 118, 44, .13); }
+.stats.thirsty { --m: #3f7fb5; --m-soft: rgba(63, 127, 181, .13); }
+.stats.dirty { --m: #8a6f4e; --m-soft: rgba(138, 111, 78, .13); }
+.stats.sleepy { --m: #615e8e; --m-soft: rgba(97, 94, 142, .13); }
+.stats.sad { --m: #7d6f84; --m-soft: rgba(125, 111, 132, .13); }
+
+/* ---- 五个按钮 ---- */
+.actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .76);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+.actions button .ic { font-size: 16px; }
+.actions button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(90, 60, 120, .1); color: var(--ink); }
+.actions button:active { transform: translateY(0) scale(.96); }
+.actions button.feed .ic { color: #c58a4e; }
+.actions button.water .ic { color: #5f9cc9; }
+.actions button.play .ic { color: #b57f9c; }
+.actions button.pet .ic { color: #d47f9a; }
+.actions button.clean .ic { color: #6fa87f; }
+.actions button.dim { opacity: .45; }
+.actions button.dim:hover { transform: none; box-shadow: none; }
+
+/* ---- 底栏 ---- */
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 10.5px;
+  color: var(--ink3);
+}
+#meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== 自己画的弹窗 ===== */
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(50, 36, 62, .32);
+  backdrop-filter: blur(3px);
+}
+#modal[hidden] { display: none; }
+#modal .mbox {
+  width: 100%;
+  max-width: 300px;
+  padding: 18px 16px 14px;
+  border-radius: 18px;
+  background: #fdfaf7;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+  animation: themePop .26s var(--ease);
+}
+#modal p { font-size: 12.5px; line-height: 1.65; white-space: pre-line; }
+#modal input {
+  width: 100%;
+  height: 32px;
+  margin-top: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+#modal input[hidden] { display: none; }
+#modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#modal .mbtns button {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#modal .mbtns button.ghost {
+  background: rgba(255, 255, 255, .8);
+  color: var(--ink2);
+  border: 1px solid var(--line);
+}
+
+/* ===== 窄窗口 ===== */
+@media (max-width: 340px) {
+  .actions button { height: 46px; font-size: 10px; }
+  .actions button .ic { font-size: 15px; }
+}
+/* 宽窗口：四个样子排一行，不空一大片 */
+@media (min-width: 460px) {
+  .variantGrid { grid-template-columns: repeat(4, 1fr); }
+  .variantGrid .vp-thumb { width: 84px; height: 84px; }
+}
+/* 矮窗口：把场景让一点出来 */
+@media (max-height: 560px) {
+  .scene { min-height: 140px; }
+  .stats { gap: 4px 8px; padding: 6px 9px; }
+  .actions button { height: 44px; }
+}
+
+/* ============================================================
+   好友和串门
+   ------------------------------------------------------------
+   好友本全程序共用：在聊天室里加过的人，房间散了也还在。
+   点顶上的「串门」展开名单；好友的宠物来了，就站在场景右边。
+   ============================================================ */
+
+/* ---- 顶栏那颗「串门」按钮 ---- */
+#bar .barBtn {
+  -webkit-app-region: no-drag;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin-right: 2px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .62);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+#bar .barBtn:hover { border-color: var(--accent-soft); color: var(--accent-deep); background: rgba(255, 255, 255, .92); }
+#bar .barBtn.on {
+  border-color: var(--accent-soft);
+  background: linear-gradient(135deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .14));
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+/* 有客人时右上角一个小圆点 */
+.dotBadge {
+  position: absolute;
+  top: -3px; right: -3px;
+  min-width: 8px; height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(140deg, #c58aa8, #a06bb5);
+  box-shadow: 0 0 0 2px rgba(253, 250, 247, .95);
+}
+.dotBadge[hidden] { display: none; }
+
+/* ---- 好友面板 ---- */
+#social {
+  flex: none;
+  max-height: 46%;
+  overflow-y: auto;
+  margin: 0 12px 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .72);
+  animation: socialIn .18s var(--ease);
+}
+#social[hidden] { display: none; }
+@keyframes socialIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sHead b { font-size: 12.5px; }
+.sToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--ink2);
+  cursor: pointer;
+  user-select: none;
+}
+.sToggle input { width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer; }
+#socialHint { margin-top: 4px; }
+#friendList { list-style: none; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+#friendList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 7px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid transparent;
+  transition: all .16s var(--ease);
+}
+#friendList li:hover { border-color: var(--line); background: rgba(255, 255, 255, .95); }
+.fAvatar {
+  flex: none;
+  width: 26px; height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f0e6f4, #e7e2f6);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 600;
+  position: relative;
+}
+.fAvatar .fDot {
+  position: absolute;
+  right: -1px; bottom: -1px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--ink3);
+  box-shadow: 0 0 0 2px #fdfaf7;
+}
+.fAvatar .fDot.on { background: var(--good); }
+/* 蓝点：不在同一个聊天室、但门开着，也能串门 */
+.fAvatar .fDot.room { background: var(--accent); }
+.fWho { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fWho b { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fWho span { font-size: 10px; color: var(--ink3); }
+.fActs { flex: none; display: flex; gap: 4px; }
+.fActs button {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: all .16s;
+}
+.fActs button:hover:not(:disabled) { border-color: var(--accent-soft); color: var(--accent-deep); }
+.fActs button:disabled { opacity: .42; cursor: not-allowed; }
+.sEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 6px;
+  color: var(--ink3);
+  font-size: 11px;
+  text-align: center;
+}
+.sEmpty[hidden] { display: none; }
+.sEmpty .ic-slot { font-size: 20px; color: var(--accent-soft); }
+.sEmpty p { line-height: 1.5; }
+.sEmpty button {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* ---- 场景里来做客的宠物 ---- */
+.visitorLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* 来客的大小和位置全由 vpet.js 的 fitVisitors() 算（行内 left/top/宽高）。
+   这里只给没算之前的一个兜底框，和动画。
+   为什么用绝对定位而不是 flex：恐龙放大以后会撑出画框，
+   flex 排的话右边那只会被切掉；而且人多了要整体缩小，
+   每只的宽度都得按真实大小算出来。 */
+.visitor {
+  position: absolute;
+  bottom: 12px;
+  right: 5%;          /* 没算的时候先靠右，脚本一算就改成 left/top */
+  width: clamp(64px, 13vh, 104px);
+  height: clamp(64px, 13vh, 104px);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: visitorIn .5s var(--ease);
+}
+.visitor .vp-svg { width: 100%; height: 100%; overflow: visible; }
+.visitor .vp-bob { animation: petBob 3.6s ease-in-out infinite; transform-origin: 60px 100px; }
+@keyframes visitorIn {
+  from { opacity: 0; transform: translateX(26px) scale(.86); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+/* 进场那一下只放一次，放完由脚本加 .entered 把元素自己的动画关掉。
+   不关的话会出个怪事：揍它的时候加了 .hit、动画换成 visitorRecoil，
+   600 毫秒后摘掉 .hit，动画名变回 visitorIn，浏览器就当成新动画，
+   把整只从右边重新淡入一遍。关掉以后摘 .hit 就只是「不再抖」。
+   这条必须写在 .visitor.hit 前面 —— 两个选择器权重一样，靠先后定胜负。 */
+.visitor.entered { animation: none; }
+/* 老鹰来做客是在天上飞的：不踩地，轻轻上下飘，影子几乎看不见 */
+.visitor.fly .vp-bob { animation: visitorFly 4.2s ease-in-out infinite; }
+@keyframes visitorFly {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+.visitor.fly .vp-photo-shadow { opacity: .04; }
+/* 人太多、整排缩得很小的时候，名字牌就先不挂了 —— 不然牌子比宠物还大，
+   一片白条糊在一起。鼠标停上去还能在提示里看到是谁家的 */
+.visitor.tiny .vName { display: none; }
+.visitor .vName {
+  position: absolute;
+  left: 50%;
+  /* 放大后的恐龙会从画框里撑出去一大截，牌子得挂到它真正的头顶上，
+     不然会盖在脸上。--vOver 是撑出去多少，由 vpet.js 的 fitVisitors() 写进来 */
+  top: calc(-4px - var(--vOver, 0px));
+  transform: translate(-50%, -100%);
+  max-width: 96px;
+  /* 牌子是绝对定位的，默认只按「宠物多宽」撑开 —— 小只的客人（乌龟、鱼）
+     名字就被压成「…」了。给个下限，牌子比宠物宽没关系，它挂在头顶上。
+     真会撞到旁边的牌子，脚本会把这个牌子摘掉（见 fitVisitors 末尾）。 */
+  min-width: 54px;
+  padding: 3px 8px 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 10px rgba(90, 60, 120, .1);
+  text-align: center;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.visitor .vName b {
+  display: block;
+  color: var(--accent-deep);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visitor .vName i {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink2);
+  font-size: 8.5px;
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visitor.happy .vp-bob { animation: petHop .55s var(--ease); }
+/* 被揍那一下：抖得比普通摸一摸狠一点 */
+.visitor.hit .vp-bob { animation: petShake .45s ease-in-out; }
+.visitor.hit { animation: visitorRecoil .45s ease-out; }
+@keyframes visitorRecoil {
+  0% { transform: translateX(0); }
+  30% { transform: translateX(5px) rotate(2deg); }
+  70% { transform: translateX(-3px) rotate(-1deg); }
+  100% { transform: translateX(0); }
+}
+
+/* 被揍一顿：脑袋上一个包，身上一身泥，盖在宠物身上。
+   和宠物图同一个 120 方框的坐标系，所以直接铺满那只的外框就行。
+   包画多大、落在哪个脑袋上、泥点撒在哪，都由脚本算（见 vpet.js 的 addHurt）。
+   出来时「啵」地弹一下，几秒后由脚本整个摘掉 —— 只是演一下，不留后账 */
+.vHurt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  /* 从脑袋那个位置弹出来：轴放在顶边附近，包才像「鼓」出来的，
+     而不是整层图从中心放大 */
+  transform-origin: 50% 8%;
+  animation: hurtIn .34s ease-out forwards;
+}
+.visitor.hurt .vHurt { opacity: 1; }
+@keyframes hurtIn {
+  0% { opacity: 0; transform: scale(.72); }
+  60% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* 点来客弹出的小菜单：喂食 / 喝水 / 揍一顿。
+   位置由脚本按那只的实际位置算（见 vpet.js 的 placeVMenu），
+   所以这里只给长相，不写死 left/top。 */
+.vMenu {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .97);
+  box-shadow:
+    0 0 0 1px rgba(138, 107, 181, .12),
+    0 8px 18px -10px rgba(70, 44, 96, .4);
+  animation: vMenuIn .16s var(--ease);
+}
+.vMenu[hidden] { display: none; }
+@keyframes vMenuIn {
+  from { opacity: 0; transform: translateY(3px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.vMenu button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s var(--ease), color .14s var(--ease);
+}
+.vMenu button:hover { background: rgba(138, 107, 181, .11); color: var(--accent-deep); }
+.vMenu button:active { transform: scale(.94); }
+.vMenu button .ic { font-size: 11px; }
+/* 揍那一颗单独给个偏红的色，免得手滑 */
+.vMenu button[data-act="beat"]:hover { background: rgba(194, 83, 79, .12); color: #b3453f; }
+/* 有来客的时候，自家那只站哪儿不写死，由 vpet.js 的 fitVisitors() 算：
+   把「自家那只 + 来客」当成一整排居中摆，来客紧挨着自家那只站。
+   以前来客钉在画面最右边、自家那只固定在 33%，中间空出一大片，
+   看着像两拨不相干的人。现在用 --ownCx 这个变量，
+   来 1 只、2 只、3 只都会自己算出该站哪。 */
+.petWrap { left: var(--ownCx, 50%); }
+/* 让位置的时候挪得慢一点，别像跳过去 */
+.petWrap { transition: transform .2s var(--ease), left .45s var(--ease); }
+
+/* 还没领养时，来串门的宠物排在领养页顶上 */
+.adoptVisitors {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .9), rgba(243, 236, 250, .9));
+  border: 1px solid var(--line);
+}
+.adoptVisitors[hidden] { display: none; }
+.adoptVisitors .vp-thumb { width: 44px; height: 44px; }
+.adoptVisitors .avText { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink2); }
+.adoptVisitors .avText b { color: var(--ink); }
+.adoptVisitors button {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}

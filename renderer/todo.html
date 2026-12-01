@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>待办清单</title>
+<link rel="stylesheet" href="todo.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">待办清单</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 进度：做完一件就往前爬一点 -->
+  <div id="progress">
+    <div id="pbar"><div id="pfill"></div></div>
+    <span id="ptext">还没有待办</span>
+  </div>
+
+  <!-- 输入：写内容 + 选紧急程度 + 截止日期 -->
+  <div id="inputRow">
+    <input id="input" type="text" placeholder="要做什么？回车添加" autocomplete="off">
+    <button id="add">添加</button>
+  </div>
+  <div id="priRow">
+    <span class="priLabel">紧急</span>
+    <button class="pri" data-pri="high" title="很急，先做这个">急</button>
+    <button class="pri on" data-pri="normal" title="普通，按顺序做">普通</button>
+    <button class="pri" data-pri="low" title="不急，有空再说">不急</button>
+    <label id="dueBox" title="给这条待办设个截止日期（也可以不设）">
+      <span class="ic-slot" data-icon="calendar"></span>
+      <input id="due" type="date" aria-label="截止日期">
+    </label>
+    <button id="dueClear" class="dueClear" title="不设截止日期" hidden>×</button>
+  </div>
+
+  <!-- 搜索 + 筛选 -->
+  <div id="toolRow">
+    <input id="search" type="text" placeholder="搜索待办" autocomplete="off">
+    <div id="tabs">
+      <button class="tab on" data-tab="all">全部</button>
+      <button class="tab" data-tab="todo">未完成</button>
+      <button class="tab" data-tab="done">已完成</button>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+
+  <footer id="foot">
+    <span id="count">还没有待办</span>
+    <button id="clearDone">清掉已完成的</button>
+  </footer>
+
+  <script src="todo.js"></script>
+</body>
+</html>

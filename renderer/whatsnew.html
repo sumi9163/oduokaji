@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>更新日志</title>
+<link rel="stylesheet" href="whatsnew.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">更新日志</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 整页往下滚：上面是这一版改了什么，滚到底下是奇思妙想组 -->
+  <div id="scroll">
+    <!-- 当前版本：一眼看到自己是哪一版 -->
+    <div id="hero">
+      <span class="heroSp heroSp-a" data-icon="sparkle"></span>
+      <span class="heroSp heroSp-b" data-icon="star"></span>
+      <span class="heroSp heroSp-c" data-icon="sparkle"></span>
+      <div class="heroBody">
+        <span class="heroLabel">当前版本</span>
+        <b id="nowVer">—</b>
+        <span class="heroHint">Pak Buddy 又长大了一点</span>
+      </div>
+      <img id="heroPet" src="../assets/avatar-head.png" alt="" draggable="false">
+    </div>
+
+    <div id="list"></div>
+
+    <footer id="foot">
+      <span data-icon="heart" class="footIcon"></span>
+      <span class="footTxt">想回到以前任何一版，把对应的安装包再装一次就行，资料不会丢。</span>
+      <button id="goWish" class="goWish" title="翻到下面的奇思妙想组">奇思妙想组 ↓</button>
+    </footer>
+
+    <!-- ========== 奇思妙想组：更新日志底下的留言板 ========== -->
+    <section id="wish">
+      <div class="wishHead">
+        <span class="wishIco" data-icon="chat"></span>
+        <div class="wishHeadTxt">
+          <h2 class="wishTitle">奇思妙想组</h2>
+          <p class="wishSub">想加点什么、哪里用着别扭，都往这儿说。大家写在同一块板上，谁都能看</p>
+        </div>
+        <span id="wishCount" class="wishCount" hidden></span>
+      </div>
+
+      <!-- 连接状态：连上了显示「连的是谁」，没连上给个按钮 -->
+      <div id="fbBar">
+        <span id="fbDot" class="fbDot"></span>
+        <span id="fbStatus" class="fbStatus">还没连上</span>
+        <button id="fbStopBtn" class="fbStop" title="不再对外提供这块板" hidden>关掉</button>
+        <button id="fbSetupBtn" class="mini" title="连接设置" data-icon="settings"></button>
+      </div>
+
+      <!-- 没连上的时候：说明 + 两个按钮 -->
+      <div id="fbEmpty" class="fbEmpty">
+        <div class="fbEmptyTop">
+          <span class="fbEmptyIco" data-icon="chat"></span>
+          <div class="fbEmptyTxt">
+            <p class="fbEmptyT">还没连上</p>
+            <p class="fbEmptyS">这块板固定开在 172.16.51.94 这台电脑上。它开着的时候，打开软件就会自己连上；现在没连上，多半是那台关机了，或者不在同一个网里。</p>
+          </div>
+        </div>
+        <div class="fbEmptyBtns">
+          <button id="fbFindBtn" class="primary">自动找一下</button>
+          <button id="fbHostBtn" class="ghost">在我这台电脑上开</button>
+        </div>
+        <p class="fbEmptyTip" id="fbEmptyTip"></p>
+      </div>
+
+      <!-- 留言列表 -->
+      <div id="fbList"></div>
+
+      <!-- 写一条 -->
+      <div id="fbComposer">
+        <div id="fbReplyTo" class="fbReplyTo" hidden>
+          <span class="fbReplyLabel">回复 <b id="fbReplyName"></b></span>
+          <button id="fbReplyCancel" class="mini" title="不回复了" data-icon="close"></button>
+        </div>
+        <textarea id="fbInput" maxlength="500" rows="2"
+          placeholder="想说点什么？写得具体一点，改起来才知道改哪儿"></textarea>
+        <div class="fbComposeFoot">
+          <span id="fbCounter" class="fbCounter">0 / 500</span>
+          <button id="fbSend" class="primary">发出去</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 连接设置：自己画的弹窗（Electron 里 window.prompt 用不了） -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <p class="mTitle" id="mTitle">连接奇思妙想组</p>
+      <p class="mMsg" id="mMsg"></p>
+      <input id="mInput" type="text" autocomplete="off" placeholder="http://172.16.51.94:47810" hidden>
+      <p class="mTip" id="mTip"></p>
+      <div class="mbtns">
+        <button id="mExtra" class="ghost" hidden></button>
+        <button id="mCancel" class="ghost">取消</button>
+        <button id="mOk" class="primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="whatsnew.js"></script>
+</body>
+</html>

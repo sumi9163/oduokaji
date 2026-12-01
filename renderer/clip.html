@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>剪贴板</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">剪贴板历史</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 搜索 + 分类筛选 -->
+  <div id="toolRow">
+    <input id="search" type="text" placeholder="搜索复制过的内容" autocomplete="off">
+    <div id="tabs">
+      <button class="tab on" data-tab="all">全部</button>
+      <button class="tab" data-tab="text">文字</button>
+      <button class="tab" data-tab="image">图片</button>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+
+  <footer id="foot">
+    <span id="count">还没有记录</span>
+    <button id="clear">清空</button>
+  </footer>
+
+  <!-- 点图片看大图 -->
+  <div id="lightbox">
+    <img id="bigimg" alt="大图">
+    <div id="bigmeta"></div>
+    <div id="bighint">点任意位置关闭</div>
+  </div>
+
+  <script src="clip.js"></script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+/* ============================================================
+   待办清单窗口
+   配色跟桌宠对齐：白底、天蓝点缀、圆角、软阴影
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* 通用颜色（--ink / --accent 等）统一放在 theme.css */
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* ===== 顶栏 ===== */
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  flex: none;
+}
+#title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+#close {
+  -webkit-app-region: no-drag;
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#close:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+/* ===== 进度条 ===== */
+#progress {
+  flex: none;
+  padding: 10px 14px 2px;
+}
+#pbar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .1);
+  overflow: hidden;
+}
+#pfill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+  transition: width .32s cubic-bezier(.34, 1.2, .64, 1);
+}
+#ptext {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  letter-spacing: .02em;
+}
+
+/* ===== 输入区 ===== */
+#inputRow {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 0;
+}
+#input, #search {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .62);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+#input::placeholder, #search::placeholder { color: var(--ink-faint); }
+#input:focus, #search:focus {
+  border-color: var(--accent-soft);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14);
+}
+
+#add {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s, transform .1s;
+}
+#add:hover { background: var(--accent-deep); }
+#add:active { transform: scale(.96); }
+
+/* ===== 紧急程度 ===== */
+#priRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 14px 0;
+}
+.priLabel {
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-right: 2px;
+  letter-spacing: .02em;
+}
+.pri {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .7);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all .14s;
+}
+.pri:hover { border-color: var(--accent-soft); color: var(--ink); }
+.pri.on { color: #fff; font-weight: 600; }
+.pri[data-pri="high"].on { background: #c86b63; border-color: #c86b63; }
+.pri[data-pri="normal"].on { background: var(--accent); border-color: var(--accent); }
+.pri[data-pri="low"].on { background: rgba(108, 86, 128, .45); border-color: rgba(108, 86, 128, .45); }
+
+/* 添加区右边的日期：点一下弹日历，选完才有「×」能清掉 */
+#dueBox {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .7);
+  color: var(--ink-faint);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color .14s, color .14s;
+}
+#dueBox:hover { border-color: var(--accent-soft); color: var(--ink-soft); }
+#dueBox:focus-within { border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(138, 107, 181, .12); }
+#dueBox .ic { font-size: 12px; }
+#due {
+  width: 92px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+#due::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .55; }
+#due::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+.dueClear {
+  flex: none;
+  width: 20px; height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.dueClear:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+/* 窗口拉得很窄时，把「紧急」两个字收起来、按钮收窄，
+   日期框才不会被挤到下一行（挤下去会白白多占一行高度） */
+@media (max-width: 308px) {
+  .priLabel { display: none; }
+  .pri { padding: 3px 8px; }
+  #dueBox { padding: 0 4px; }
+  #due { width: 72px; }
+  .dueClear { width: 16px; }
+}
+
+/* ===== 搜索 + 筛选 ===== */
+#toolRow {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+#search { height: 28px; font-size: 12px; }
+#tabs { display: flex; gap: 3px; flex: none; }
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .14s, color .14s;
+}
+.tab:hover { background: rgba(108, 86, 128, .07); color: var(--ink); }
+.tab.on { background: rgba(138, 107, 181, .14); color: var(--accent-deep); font-weight: 600; }
+
+/* ===== 列表 ===== */
+#list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  padding: 6px 8px;
+}
+#list::-webkit-scrollbar { width: 8px; }
+#list::-webkit-scrollbar-thumb {
+  background: rgba(108, 86, 128, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+#list::-webkit-scrollbar-thumb:hover { background: rgba(60, 45, 80, .2); }
+
+#list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  transition: background .12s;
+}
+#list li:hover { background: rgba(108, 86, 128, .06); }
+
+/* 优先级小圆点，点一下换一档 */
+.dot {
+  flex: none;
+  width: 8px; height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform .12s;
+}
+.dot:hover { transform: scale(1.35); }
+.dot.high { background: #c86b63; }
+.dot.normal { background: var(--accent); }
+.dot.low { background: rgba(108, 86, 128, .25); }
+
+/* 勾选框 */
+.box {
+  flex: none;
+  width: 16px; height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid rgba(108, 86, 128, .35);
+  border-radius: 5px;
+  cursor: pointer;
+  position: relative;
+  transition: all .16s;
+}
+.box:hover { border-color: var(--accent); }
+li.done .box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+li.done .box::after {
+  content: "";
+  position: absolute;
+  left: 4.5px; top: 1.5px;
+  width: 4px; height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* 文字 + 下面那行小标签，一起占满中间 */
+.mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.txt {
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: break-word;
+  cursor: pointer;
+  padding: 1px 0;
+}
+li.done .txt {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+}
+
+/* 小标签那一行：日期 + 紧急程度，鼠标移上去才显眼 */
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.due, .priTag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .07);
+  color: var(--ink-faint);
+  font-family: inherit;
+  font-size: 10.5px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .14s, color .14s, border-color .14s;
+  opacity: .78;
+}
+.meta:hover .due, .meta:hover .priTag { opacity: 1; }
+.due .ic { font-size: 11px; }
+.due:hover, .priTag:hover { background: rgba(138, 107, 181, .13); color: var(--accent-deep); }
+
+/* 没设日期时只露个小日历图标，鼠标移上去才显出「设日期」 */
+.due.none { opacity: .38; padding: 0 5px; }
+.due.none span { display: none; }
+.due.none:hover { opacity: 1; }
+.due.none:hover span { display: inline; }
+#list li:hover .due.none { opacity: .7; }
+#list li:hover .due.none:hover { opacity: 1; }
+
+/* 日期颜色：过期红、今天橙、快到了偏紫 */
+.due.overdue { background: rgba(192, 115, 107, .14); color: #b5564d; font-weight: 600; opacity: 1; }
+.due.today { background: rgba(216, 140, 74, .16); color: #b8702f; font-weight: 600; opacity: 1; }
+.due.soon { background: rgba(138, 107, 181, .13); color: var(--accent-deep); opacity: 1; }
+li.done .due { background: rgba(108, 86, 128, .06); color: var(--ink-faint); font-weight: 400; opacity: .6; }
+
+/* 紧急程度小标签：颜色跟着圆点走 */
+.priTag.high { color: #b5564d; }
+.priTag.normal { color: var(--accent-deep); }
+.priTag.low { color: var(--ink-faint); }
+li.done .priTag { opacity: .5; }
+
+/* 点日期标签后原地出现的日期框 */
+.dueEdit {
+  width: 112px;
+  height: 21px;
+  padding: 0 4px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 10.5px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .13);
+}
+.dueEdit::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .6; }
+
+/* 双击变成输入框，改完回车 */
+.edit {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14);
+}
+
+.del {
+  flex: none;
+  width: 22px; height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s, background .12s, color .12s;
+}
+#list li:hover .del { opacity: 1; }
+.del:hover { background: rgba(192, 115, 107, .12); color: var(--danger); }
+
+#empty {
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1.8;
+  padding: 34px 0;
+}
+
+/* ===== 底栏 ===== */
+#foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+#count .od { color: #b5564d; font-weight: 600; }
+#clearDone {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+#clearDone:hover { background: rgba(108, 86, 128, .09); color: var(--ink); }

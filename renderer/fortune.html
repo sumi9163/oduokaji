@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>每日运势</title>
+<link rel="stylesheet" href="fortune.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <!-- 背景：慢慢飘的柔光 + 会闪的小星点，纯装饰 -->
+  <div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="stars" aria-hidden="true"></div>
+
+  <header id="bar">
+    <span id="title"><span class="t-star" data-icon="sparkle"></span>每日运势</span>
+    <span id="barDate"></span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <main id="page">
+    <!-- 开头就写清楚：这是娱乐，不是预测 -->
+    <div id="banner">【娱乐运势，仅供消遣】</div>
+
+    <!-- 还没填资料 -->
+    <section id="setup">
+      <div class="intro">
+        <div class="intro-orb-wrap">
+          <span class="ring"></span>
+          <span class="orbit o1"><b data-icon="sparkle"></b></span>
+          <span class="orbit o2"><b data-icon="star"></b></span>
+          <div class="intro-orb" data-icon="sparkle"></div>
+        </div>
+        <h2>先告诉我一点点</h2>
+        <p>公历生日、出生时辰、性别，用来换算农历、生肖、星座和四柱八字。MBTI 可选，选了自己挑。几样东西会合在一起看今天，填得越全越贴合你。</p>
+        <p class="tiny">只存在你自己的电脑上，不联网、不发给任何人。不想填也能看通用版。</p>
+      </div>
+      <form id="setupForm" class="form" autocomplete="off">
+        <label class="field">
+          <span>公历生日</span>
+          <input id="fBday" type="text" placeholder="1998-05-20" value="">
+        </label>
+        <label class="field">
+          <span>出生时间</span>
+          <input id="fTime" type="text" placeholder="23:30（填了更准，可留空）" value="">
+        </label>
+        <label class="field">
+          <span>出生时辰</span>
+          <select id="fHour"></select>
+        </label>
+        <label class="field" id="fZiWrap" hidden>
+          <span>子时哪一段</span>
+          <select id="fZi">
+            <option value="">不确定</option>
+            <option value="EARLY">早子时 00:00–00:59</option>
+            <option value="LATE">晚子时 23:00–23:59</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>出生地</span>
+          <select id="fPlace"></select>
+        </label>
+        <label class="field" id="fTzWrap">
+          <span>时区名（可选）</span>
+          <input id="fTz" type="text" placeholder="Asia/Shanghai，填了更准" value="">
+        </label>
+        <label class="field">
+          <span>性别</span>
+          <select id="fGender">
+            <option value="">先不填</option>
+            <option value="f">女</option>
+            <option value="m">男</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>MBTI（可选）</span>
+          <select id="fMbti"></select>
+        </label>
+        <p id="setupTip" class="tip"></p>
+        <div class="btns">
+          <button type="submit" id="setupSave">开始解读</button>
+          <button type="button" class="ghost" id="setupSkip">先看通用版</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 翻牌那一小会儿 -->
+    <section id="loading" hidden>
+      <div class="ball">
+        <span class="ball-ring"></span>
+        <span class="ball-ring r2"></span>
+        <span class="ball-core" data-icon="sparkle"></span>
+      </div>
+      <p class="load-txt">正在翻开今天这一页…</p>
+    </section>
+
+    <!-- 解读 -->
+    <section id="reading" hidden>
+      <div class="hero">
+        <div class="hero-orb-wrap">
+          <div class="hero-orb" id="heroOrb" data-icon="sparkle"></div>
+        </div>
+        <div class="hero-main">
+          <div class="hero-name" id="heroName">今日运势</div>
+          <div class="hero-sub" id="heroSub"></div>
+        </div>
+        <div class="hero-side">
+          <div class="lv" id="heroLevel"></div>
+          <div class="stars" id="heroStars"></div>
+        </div>
+      </div>
+
+      <p class="note" id="note" hidden></p>
+      <!-- 日主没定准：说明今天哪几块是按干支估的。跟上面那条「缺什么」是两回事，两种可能同时出现 -->
+      <p class="limit" id="godLimit" hidden></p>
+
+      <!-- 今天的「天」是什么样：干支十神 + 月相。跟下面的建议分开看，不合成一个总分 -->
+      <article class="sec c7" id="moonCard" hidden>
+        <h3><span class="ico" data-icon="moon"></span><span>今日月相 · 月亮星座</span></h3>
+        <div class="moon-grid">
+          <div class="moon-tile">
+            <div class="mk">月相</div>
+            <div class="mv" id="moonPhase"></div>
+          </div>
+          <div class="moon-tile">
+            <div class="mk">月亮星座</div>
+            <div class="mv" id="moonSign"></div>
+          </div>
+          <div class="moon-tile">
+            <div class="mk">照亮</div>
+            <div class="mv" id="moonIllum"></div>
+          </div>
+        </div>
+        <p class="moonHint" id="moonHint"></p>
+      </article>
+
+      <article class="sec c1">
+        <h3><span class="ico" data-icon="sun"></span><span>今日整体运势</span></h3>
+        <p id="secOverall"></p>
+      </article>
+
+      <article class="sec c2">
+        <h3><span class="ico" data-icon="heart"></span><span>感情运势</span></h3>
+        <p id="secLove"></p>
+      </article>
+
+      <article class="sec c3">
+        <h3><span class="ico" data-icon="briefcase"></span><span>事业 / 学业运势</span></h3>
+        <p id="secCareer"></p>
+      </article>
+
+      <article class="sec c4">
+        <h3><span class="ico" data-icon="wallet"></span><span>财运</span></h3>
+        <p id="secMoney"></p>
+      </article>
+
+      <article class="sec c5">
+        <h3><span class="ico" data-icon="palette"></span><span>幸运色 · 幸运数字</span></h3>
+        <div class="lucky">
+          <div class="tile">
+            <div class="tile-k">幸运色</div>
+            <div class="tile-v">
+              <span class="swatch" id="luckSwatch"></span>
+              <span id="luckColor"></span>
+            </div>
+          </div>
+          <div class="tile">
+            <div class="tile-k">幸运数字</div>
+            <div class="tile-v"><span class="luckNum" id="luckNumber"></span></div>
+          </div>
+        </div>
+        <p class="luckHint">今天穿一点这个颜色，心情会不一样</p>
+      </article>
+
+      <article class="sec c6">
+        <h3><span class="ico" data-icon="balance"></span><span>今日宜 · 今日忌</span></h3>
+        <div class="yiji">
+          <div class="col good">
+            <div class="k">宜</div>
+            <ul id="listGood"></ul>
+          </div>
+          <div class="col bad">
+            <div class="k">忌</div>
+            <ul id="listBad"></ul>
+          </div>
+        </div>
+      </article>
+
+      <div class="quote-wrap">
+        <span class="divider" data-icon="sparkle"></span>
+        <div class="quote" id="quote"></div>
+      </div>
+
+      <footer class="foot">
+        <p class="disc">
+          <span>以上内容由日期和你的资料随机组合而成</span>
+          <span>仅供娱乐消遣，不构成任何建议</span>
+        </p>
+        <p class="motto">日子怎么过，还是你自己说了算。</p>
+        <div class="footBtns">
+          <button type="button" class="ghost" id="editBtn">修改资料</button>
+          <button type="button" class="ghost" id="genericBtn">看通用版</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- 修改资料 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <h3>修改资料</h3>
+      <form id="editForm" autocomplete="off">
+        <label class="field">
+          <span>公历生日</span>
+          <input id="eBday" type="text" placeholder="1998-05-20">
+        </label>
+        <label class="field">
+          <span>出生时间</span>
+          <input id="eTime" type="text" placeholder="23:30（填了更准，可留空）">
+        </label>
+        <label class="field">
+          <span>出生时辰</span>
+          <select id="eHour"></select>
+        </label>
+        <label class="field" id="eZiWrap" hidden>
+          <span>子时哪一段</span>
+          <select id="eZi">
+            <option value="">不确定</option>
+            <option value="EARLY">早子时 00:00–00:59</option>
+            <option value="LATE">晚子时 23:00–23:59</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>出生地</span>
+          <select id="ePlace"></select>
+        </label>
+        <label class="field" id="eTzWrap">
+          <span>时区名（可选）</span>
+          <input id="eTz" type="text" placeholder="Asia/Shanghai，填了更准">
+        </label>
+        <label class="field">
+          <span>性别</span>
+          <select id="eGender">
+            <option value="">先不填</option>
+            <option value="f">女</option>
+            <option value="m">男</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>MBTI（可选）</span>
+          <select id="eMbti"></select>
+        </label>
+        <p id="editTip" class="tip"></p>
+        <div class="mbtns">
+          <button type="button" class="ghost" id="mCancel">取消</button>
+          <button type="button" class="ghost" id="mClear">清除资料</button>
+          <button type="submit" id="mSave">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="fortune.js"></script>
+</body>
+</html>

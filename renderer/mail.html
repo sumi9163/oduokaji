@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>远程聊天</title>
+<link rel="stylesheet" href="mail.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">远程聊天</span>
+    <span id="who"></span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 还没设置邮箱时显示这个 -->
+  <section id="setup" hidden>
+    <div class="hero">
+      <div class="heroOrb" data-icon="mail"></div>
+      <div class="heroText">
+        <h2>先绑定你的邮箱</h2>
+        <p>每只桌宠绑一个邮箱，填好就能和朋友的桌宠互相发消息了。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label for="setAddr"><span class="ic-slot" data-icon="mail"></span>邮箱地址</label>
+        <input id="setAddr" type="text" placeholder="例如 pak-pet-01@qq.com" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="setPass"><span class="ic-slot" data-icon="key"></span>授权码</label>
+        <input id="setPass" type="password" placeholder="不是登录密码，是邮箱给的一串码" autocomplete="off">
+        <p class="hint">
+          去邮箱网页版开 <b>POP3/SMTP</b>，它会给你一串授权码，复制过来粘在这儿。<br>
+          QQ 邮箱：设置 → 账号 → 「POP3/IMAP/SMTP服务」开启 → 生成授权码
+        </p>
+      </div>
+      <div class="row btns">
+        <button id="setGo">保存并测试</button>
+        <button id="setTest" class="ghost">只测试连接</button>
+      </div>
+      <p class="hint" id="setTip"></p>
+    </div>
+
+    <div class="note">
+      <span class="noteIco" data-icon="sparkle"></span>
+      <span>建议专门开个<b>小号邮箱</b>，别用主邮箱。</span>
+    </div>
+  </section>
+
+  <!-- 设置好了：发消息 + 收件箱 + 发件箱 -->
+  <section id="main" hidden>
+    <div id="idbar">
+      <div class="idAv" data-icon="mail"></div>
+      <div class="idText">
+        <span class="idLabel">我的邮箱ID</span>
+        <span id="myId"></span>
+      </div>
+      <button id="copyId" class="ghost"><span class="ic-slot" data-icon="copy"></span>复制</button>
+      <button id="reSet" class="ghost">改设置</button>
+    </div>
+
+    <!-- 发消息：两行就够，别把收件箱挤到看不见 -->
+    <div class="card compose">
+      <div class="row">
+        <select id="toSel" title="从好友里挑一个"></select>
+        <input id="toAddr" type="text" placeholder="或直接填邮箱地址" autocomplete="off">
+      </div>
+      <div class="row">
+        <input id="sendText" type="text" placeholder="说点什么…" autocomplete="off" maxlength="500">
+        <button id="sendGo" title="发送"><span class="ic-slot" data-icon="send"></span>发送</button>
+        <button id="addFriend" class="ghost" title="把上面填的地址加为好友"><span class="ic-slot" data-icon="plus"></span>加好友</button>
+      </div>
+      <p class="hint" id="sendTip"></p>
+    </div>
+
+    <!-- 好友列表平时收起来，要加人 / 改备注时点开 -->
+    <details id="friCard" class="friCard">
+      <summary>
+        <span class="cIco" data-icon="users"></span>
+        <span class="sumText">好友列表</span>
+        <span id="friCount" class="count">0</span>
+        <span class="sumHint">点开加人 / 改备注</span>
+      </summary>
+      <div class="friBody">
+        <p class="hint tight">好友用来起备注、发消息时快速选。没加好友的桌宠发来消息也会收进收件箱，不会丢。</p>
+        <div class="row">
+          <input id="friAddr" type="text" placeholder="好友邮箱地址" autocomplete="off">
+          <input id="friName" type="text" placeholder="备注（可留空）" autocomplete="off" maxlength="20" style="max-width:110px">
+          <button id="friAdd"><span class="ic-slot" data-icon="plus"></span>添加</button>
+        </div>
+        <ul id="friList" class="fri"></ul>
+        <p class="hint" id="friTip"></p>
+      </div>
+    </details>
+
+    <div id="mailbar">
+      <div id="tabs">
+        <button id="tabIn" class="tab on" title="这里只有桌宠之间发的消息，普通邮件（账单、广告、验证码）不会出现"><span class="ic-slot" data-icon="inbox"></span>收件箱 <span id="inCount">0</span></button>
+        <button id="tabSent" class="tab" title="只记你的桌宠发出去过哪些，不去翻邮箱的已发送"><span class="ic-slot" data-icon="send"></span>发件箱</button>
+      </div>
+      <!-- 跟页签挤在同一行，省下的高度全给消息列表 -->
+      <div id="acts">
+        <button id="checkNow" class="ghost" title="马上去邮箱收一次"><span class="ic-slot" data-icon="refresh"></span><span class="t">收一次</span></button>
+        <button id="markRead" class="ghost" title="把收件箱全部标为已读"><span class="ic-slot" data-icon="check"></span><span class="t">已读</span></button>
+        <button id="clearBox" class="ghost" title="清空这一页的本地记录"><span class="ic-slot" data-icon="trash"></span><span class="t">清空</span></button>
+      </div>
+    </div>
+
+    <ul id="list"></ul>
+    <p class="hint" id="empty">还没有消息。</p>
+  </section>
+
+  <!-- 自己画的弹窗。
+       注意：Electron 里 window.prompt / confirm 是**用不了**的（会直接报错），
+       所以改名、删好友、清空这些都得用这个。 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <p id="mMsg"></p>
+      <input id="mInput" type="text" autocomplete="off" maxlength="20" hidden>
+      <div class="mbtns">
+        <button id="mCancel" class="ghost">取消</button>
+        <button id="mOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="mail.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>起一卦</title>
+<link rel="stylesheet" href="hexagram.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header id="bar">
+    <span id="title"><span class="t-ico" data-icon="moon"></span>起一卦</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <main id="page">
+    <div id="banner">【传统起卦游戏 · 仅供参考】</div>
+
+    <!-- 还没起卦 -->
+    <section id="ask">
+      <div class="intro">
+        <div class="orb-wrap">
+          <span class="ring"></span>
+          <div class="orb" data-icon="moon"></div>
+        </div>
+        <h2>心里先想着一个问题</h2>
+        <p>不用写下来也行。想问什么，就在心里过一遍，然后按下按钮。</p>
+        <p class="tiny">卦按你按下按钮的那一刻起，所以同一个问题隔一会儿再起，结果会不一样。</p>
+      </div>
+
+      <label class="field">
+        <span>想问的事（可不填）</span>
+        <input id="question" type="text" maxlength="80" placeholder="比如：要不要换个工作" autocomplete="off">
+      </label>
+
+      <button id="castBtn" class="primary">起一卦</button>
+      <p class="privacy">这一卦只存在于这个窗口里，关掉就没了，问题和结果都不会保存。</p>
+    </section>
+
+    <!-- 起卦结果 -->
+    <section id="result" hidden>
+      <div class="stamp">
+        <div class="stamp-time" id="castTime"></div>
+        <div class="stamp-sub" id="castSub"></div>
+      </div>
+
+      <div class="qbox" id="qbox" hidden>
+        <div class="qk">你问的是</div>
+        <div class="qv" id="qText"></div>
+      </div>
+
+      <div class="gua-wrap">
+        <div class="gua">
+          <div class="gua-lines" id="guaLines"></div>
+          <div class="gua-meta">
+            <div class="gua-name" id="guaName"></div>
+            <div class="gua-sub" id="guaSub"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reading" id="reading" hidden>
+        <p class="rd-image" id="rdImage"></p>
+        <p class="rd-fit"><span class="rd-k">此刻适合</span><span class="rd-v" id="rdFit"></span></p>
+        <p class="rd-note" id="rdNote"></p>
+        <p class="rd-tone" id="rdTone"></p>
+      </div>
+
+      <div class="move-box">
+        <span class="mk">动爻</span>
+        <span class="mv" id="moveLabel"></span>
+        <span class="arrow" data-icon="chevron-right"></span>
+        <span class="changed" id="changedName"></span>
+      </div>
+
+      <p class="move-text" id="moveText"></p>
+
+      <div class="btns">
+        <button id="againBtn" class="ghost">再起一卦</button>
+        <button id="doneBtn" class="primary">知道了</button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p class="disc" id="disclaimer"></p>
+    </footer>
+  </main>
+
+  <script src="hexagram.js"></script>
+</body>
+</html>

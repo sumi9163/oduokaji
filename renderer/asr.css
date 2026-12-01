@@ -1,0 +1,1556 @@
+/* ============================================================
+   会议纪要窗口
+   跟待办、运势同一套：暖米色底、淡紫点缀、圆角软阴影
+   （颜色和质感由 theme.css 统一给，这里只管排版）
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* 我们给不少块写了 display:flex，会盖掉浏览器默认的 [hidden]，
+   所以得显式关掉（别的窗口也都是这么写的） */
+[hidden] { display: none !important; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* ===== 顶栏 ===== */
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  flex: none;
+}
+#title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+#close {
+  -webkit-app-region: no-drag;
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ===== 拖拽区 ===== */
+#drop {
+  position: relative;
+  flex: none;
+  margin: 14px 14px 0;
+  border: 1.5px dashed rgba(138, 107, 181, .35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .5);
+  transition: border-color .16s, background .16s;
+}
+#drop:hover { border-color: var(--accent-soft); background: rgba(255, 255, 255, .66); }
+
+#dropInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 26px 16px 22px;
+  text-align: center;
+}
+#dropIcon {
+  color: var(--accent);
+  font-size: 30px;
+  line-height: 1;
+  opacity: .85;
+}
+#dropMain {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+#dropSub {
+  font-size: 11px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+}
+#dropBtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  /* 三个按钮并排；窗口再窄就折成两行，别挤出边界 */
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#pick, #phoneBtn, #libBtn {
+  height: 28px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+/* ===== 手机录音面板 =====
+   开着的时候顶掉拖拽区：一个窗口里同时摆两个入口，人反而不知道看哪儿 */
+#phonePane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 14px 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .55);
+  overflow: hidden;
+}
+#phoneHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 13px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+#phoneIcon { color: var(--accent); font-size: 15px; }
+#phoneClose {
+  width: 24px; height: 24px;
+  border: 0; border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 15px;
+  cursor: pointer;
+}
+#phoneClose:hover { background: rgba(108, 86, 128, .08); color: var(--ink); }
+
+#phoneBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* 等服务器起来 / 等证书 */
+#phoneWait {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.spin {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(138, 107, 181, .22);
+  border-top-color: var(--accent);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 二维码 */
+#phoneShow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+#qrCanvas {
+  width: 190px;
+  height: 190px;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px;
+  /* 二维码周围必须留白，不然扫码器找不到边 */
+  box-shadow: 0 2px 10px rgba(60, 53, 70, .1);
+  image-rendering: pixelated;
+}
+#phoneUrl {
+  font-size: 11px;
+  color: var(--ink-faint);
+  font-family: ui-monospace, Consolas, monospace;
+  word-break: break-all;
+  text-align: center;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#phoneSteps {
+  font-size: 11px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+  text-align: center;
+  margin-top: 2px;
+}
+#phoneSteps b { color: var(--ink); font-weight: 600; }
+
+#phoneErr {
+  font-size: 12px;
+  color: #b0503c;
+  line-height: 1.7;
+  text-align: center;
+  max-width: 280px;
+}
+
+#phoneFoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+#phoneStopBtn {
+  height: 26px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 11.5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* 拖着文件悬在上面时的遮罩 */
+#dropMask {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: rgba(138, 107, 181, .1);
+  color: var(--accent-deep);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+#drop.on #dropMask { display: flex; }
+#drop.on { border-color: var(--accent); background: rgba(138, 107, 181, .06); }
+
+/* ===== 进度 ===== */
+#prog {
+  flex: none;
+  padding: 14px 14px 0;
+}
+#progRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+#progText {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+#progPct {
+  flex: none;
+  font-size: 11px;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
+}
+#pbar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(108, 86, 128, .1);
+  overflow: hidden;
+}
+#pfill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+  transition: width .3s cubic-bezier(.34, 1.2, .64, 1);
+}
+/* 转写时不知道总共多少秒，进度条来回游走 */
+#pfill.indet {
+  width: 35% !important;
+  animation: indet 1.15s ease-in-out infinite;
+}
+@keyframes indet {
+  0% { margin-left: -35%; }
+  100% { margin-left: 100%; }
+}
+
+/* ===== 结果 ===== */
+#result {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+#resultHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 8px;
+}
+#resultMeta {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#resultBtns { display: flex; gap: 4px; flex: none; }
+#resultBtns button {
+  height: 24px;
+  padding: 0 9px;
+  font-family: inherit;
+  font-size: 11px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+/* ===== 页签 ===== */
+#tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 0 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  height: 25px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .16s, color .16s;
+}
+.tab:hover { color: var(--ink-soft); background: rgba(108, 86, 128, .05); }
+
+.pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== 纪要：还没整理时的引导 ===== */
+#minutesEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 22px 26px;
+  text-align: center;
+}
+#minutesIcon {
+  color: var(--accent);
+  font-size: 26px;
+  line-height: 1;
+  opacity: .8;
+}
+#minutesEmpty b { font-size: 13px; }
+#minutesHint {
+  font-size: 11px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+}
+#makeMinutes {
+  margin-top: 4px;
+  height: 30px;
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: 12px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  cursor: pointer;
+}
+#makeMinutes:disabled {
+  cursor: default;
+  opacity: .5;
+  filter: grayscale(.35);
+}
+/* 没配 AI 之类的提示，压在按钮下面，别做成弹窗打断 */
+#minutesNote {
+  max-width: 300px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: rgba(138, 107, 181, .09);
+  border: 1px solid rgba(138, 107, 181, .18);
+  color: var(--accent-deep);
+  font-size: 11px;
+  line-height: 1.65;
+  text-align: left;
+}
+
+/* ===== 纪要的两种看法 ===== */
+#minutesModes {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  margin: 0 16px 8px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(108, 86, 128, .06);
+  align-self: flex-start;
+}
+.mmode {
+  height: 21px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .16s, color .16s;
+}
+.mmode:hover { color: var(--ink-soft); }
+.mmode.on {
+  background: #fff;
+  color: var(--accent-deep);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(90, 60, 120, .1);
+}
+
+/* ===== 纪要正文（自己拼的 Markdown） ===== */
+#minutesBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 18px;
+  font-size: 12.5px;
+  line-height: 1.72;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+#minutesBody h1,
+#minutesBody h2,
+#minutesBody h3,
+#minutesBody h4 {
+  margin: 15px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-deep);
+  letter-spacing: .01em;
+}
+#minutesBody h1:first-child,
+#minutesBody h2:first-child { margin-top: 0; }
+/* 标题前面一条短竖线，一眼分出小节 */
+#minutesBody h2::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--accent-soft);
+  vertical-align: -1px;
+}
+#minutesBody p { margin: 5px 0; }
+#minutesBody b { font-weight: 600; }
+#minutesBody code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(108, 86, 128, .08);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+}
+#minutesBody ul {
+  margin: 4px 0;
+  padding-left: 17px;
+}
+#minutesBody li { margin: 3px 0; }
+#minutesBody li::marker { color: var(--accent-soft); }
+#minutesBody hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* ===== 纪要 · 图文版 =====
+   照「一份会议简报」来排，不是把 Markdown 换成好看的框：
+     ① 顶上先说是哪场会（文件名当标题）、录了多久、几个人；
+     ② 一句话总结当导语，字最大；
+     ③ 「已定的事」排在「主要讨论」前面 —— 翻纪要第一个想知道的是定了啥；
+     ④ 待办是能划掉的一条条，谁 / 什么时候挂在下面；
+     ⑤ 谁在说话放最底下，是个参考数字，不该跟正文抢地方。
+
+   原来的毛病：每块分量一样重，彩色药丸和小标签把正文切得零零碎碎，
+   每条要点后面还挂一个同样的「原文」字样 —— 满屏字，抓不住重点。 */
+
+.mv-doc { padding-bottom: 4px; }
+
+/* 顶上的标题行：文件名 + 一行淡淡的小字 */
+.mv-head { margin-bottom: 12px; }
+.mv-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+  letter-spacing: .01em;
+}
+.mv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+/* 中间点分隔，比一排彩色药丸安静得多 */
+.mv-facts span + span::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--accent-soft);
+}
+
+/* 一句话总结：整页的导语。左边一条实心竖线，不用框 ——
+   框会把它跟底下的小节摆成同一级，看不出这是「结论」 */
+.mv-hero {
+  padding: 2px 0 2px 11px;
+  margin-bottom: 16px;
+  border-left: 3px solid var(--accent);
+}
+.mv-lbl {
+  font-size: 9.5px;
+  letter-spacing: .16em;
+  color: var(--accent-soft);
+  margin-bottom: 3px;
+}
+.mv-sum {
+  font-size: 13.5px;
+  line-height: 1.7;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 小节：标题用 --mv-c 这个颜色，由 JS 按块给（决定=绿，讨论=紫） */
+.mv-sec { margin-bottom: 16px; }
+.mv-sec h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mv-c, var(--accent-deep));
+  letter-spacing: .04em;
+}
+.mv-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--mv-c, var(--accent-deep));
+}
+/* 待办几条：写在标题右边的小数，扫一眼知道还欠几件事 */
+.mv-count {
+  margin-left: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+.mv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 11px;
+  /* 左边一条细线把一节的要点串起来，比每条前面一个圆点干净 */
+  border-left: 1px solid rgba(108, 86, 128, .13);
+}
+.mv-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 3px 0;
+}
+/* 带议题名的那种：名字单独一行、字实一点，正文另起一行。
+   一百多字的议题挤成一段，扫不出这场会到底讨论了哪几件事 */
+.mv-list li.mv-topic {
+  padding: 8px 0 9px;
+}
+.mv-list li.mv-topic + li.mv-topic { border-top: 1px solid rgba(108, 86, 128, .06); }
+.mv-th {
+  flex: 0 0 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink);
+  margin-bottom: 1px;
+}
+.mv-list li.mv-topic .mv-th::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--mv-c, var(--accent));
+  vertical-align: 1px;
+}
+.mv-t {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: var(--ink);
+}
+/* 正文跟议题名一起出现时，淡一点，层级分得开 */
+.mv-list li.mv-topic .mv-t {
+  color: var(--ink2, var(--ink-soft));
+  font-size: 12px;
+  line-height: 1.75;
+}
+/* 「已定的事」是板上钉钉的，字给实一点；讨论中的要点淡一点 */
+.mv-list.dec .mv-t { font-weight: 500; }
+
+/* 时间小按钮：写的是那句话在录音的第几分钟。
+   平时淡淡的留着 —— 「这事是开到哪儿说的」本身就是有用的信息，
+   藏到鼠标上去才出现，等于没人知道能点；悬停时再变清楚 */
+.mv-src {
+  flex: none;
+  height: 16px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: inherit;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: .45;
+  transition: opacity .16s, background .16s, color .16s;
+}
+.mv-list li:hover .mv-src,
+.mv-src:focus-visible { opacity: 1; }
+.mv-src:hover {
+  color: var(--accent-deep);
+  background: rgba(138, 107, 181, .1);
+}
+
+/* 待办：能划掉的一条条，不是一张张卡片。
+   卡片一层层叠起来太占地方，一场会六七条就得滚半天 */
+.mv-todos {
+  display: flex;
+  flex-direction: column;
+}
+.mv-td {
+  display: flex;
+  gap: 9px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(108, 86, 128, .07);
+}
+.mv-td:last-child { border-bottom: 0; }
+.mv-box {
+  flex: none;
+  width: 12px; height: 12px;
+  margin-top: 3px;
+  border: 1.5px solid var(--accent-soft);
+  border-radius: 3.5px;
+  background: #fff;
+}
+.mv-td-main { flex: 1; min-width: 0; }
+.mv-td-what {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+/* 谁 / 什么时候：不套药丸，用「谁 · 什么时候」一行小字，
+   跟顶上那行出处的样式一致 */
+.mv-td-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+.mv-whoTag,
+.mv-whenTag { font-size: inherit; }
+.mv-td-meta > * + *::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--accent-soft);
+}
+/* 自己认领的那条给一点颜色 —— 这是整页里唯一「跟你有关」的信号 */
+.mv-whoTag.mine { color: var(--good); font-weight: 600; }
+.mv-whenTag { color: #b0708f; }
+
+/* 谁在说话：放最底下，一人一条轨道、按时间铺开。
+   它是参考图，不是正文，字号和间距都压到最小。
+   左边留一列固定宽度写「说话人N」，各轨道才能上下对齐，
+   一眼看出谁接过了话头。 */
+.mv-who {
+  margin-top: 18px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+.mv-who-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 9.5px;
+  letter-spacing: .14em;
+  color: var(--ink-faint);
+}
+.mv-who-head em {
+  font-style: normal;
+  letter-spacing: 0;
+  opacity: .7;
+}
+.mv-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mv-lane {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mv-lane-name {
+  flex: none;
+  width: 46px;
+  font-size: 9.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 轨道本身是淡淡的底，说的话在上面画成小段 */
+.mv-lane-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: rgba(108, 86, 128, .06);
+  overflow: hidden;
+}
+.mv-lane-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 1.5px;
+  background: var(--mv-c, var(--accent));
+  opacity: .78;
+}
+.mv-lane-pct {
+  flex: none;
+  width: 28px;
+  text-align: right;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* 时间刻度：0 / 中间 / 会尾，跟轨道左对齐 */
+.mv-axis {
+  position: relative;
+  height: 12px;
+  margin: 4px 35px 0 53px;
+  font-size: 9px;
+  color: var(--ink-faint);
+  opacity: .75;
+}
+.mv-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mv-axis span:first-child { transform: none; }
+.mv-axis span:last-child { transform: translateX(-100%); }
+
+/* 待办：画成一个个带方框的小条 */
+.todos {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0;
+}
+.todo {
+  display: flex;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid var(--line);
+  line-height: 1.6;
+}
+.todo .box {
+  flex: none;
+  width: 13px; height: 13px;
+  margin-top: 3px;
+  border: 1.5px solid var(--accent-soft);
+  border-radius: 4px;
+  background: #fff;
+}
+.todo.done .box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.todo.done span {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+}
+
+/* ===== 纪要底部：待办条 ===== */
+#minutesFoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, .4);
+}
+#todoCount {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+.grow { flex: 1; }
+#minutesFoot button {
+  height: 25px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#minutesFoot button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+/* ===== 录音库 =====
+   跟手机录音面板一个套路：开着的时候顶掉拖拽区，
+   窗口里一次只摆一个主区域，人不用猜该看哪儿 */
+#libPane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 14px 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .55);
+  overflow: hidden;
+}
+#libHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 13px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+#libIcon { color: var(--accent); font-size: 15px; }
+#libCount { color: var(--ink-faint); font-size: 11px; }
+#libClose {
+  width: 24px; height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+#libClose:hover { background: rgba(108, 86, 128, .08); color: var(--ink-soft); }
+
+#libList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* 一条录音 */
+.libRow {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .7);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: border-color .16s, background .16s;
+}
+.libRow:hover { border-color: var(--accent-soft); background: #fff; }
+.libRow.playing { border-color: var(--accent-soft); background: rgba(138, 107, 181, .06); }
+
+.libTop { display: flex; align-items: flex-start; gap: 9px; }
+.libPlay {
+  flex: none;
+  width: 32px; height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 9px rgba(138, 107, 181, .24);
+  transition: transform .12s ease;
+}
+.libPlay:active { transform: scale(.93); }
+.libPlay:disabled { opacity: .35; cursor: default; box-shadow: none; background: rgba(138, 107, 181, .4); }
+.libPlay svg { width: 14px; height: 14px; }
+
+.libMid { flex: 1; min-width: 0; }
+.libName {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 转过文字的那几条，名字能点开看 —— 给个手型，
+   不然没人知道这行字是能点的 */
+.libName.open { cursor: pointer; }
+.libName.open:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
+.libMeta {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libTag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  vertical-align: 1px;
+  background: rgba(79, 154, 114, .14);
+  color: var(--good);
+}
+.libTag.off { background: rgba(108, 86, 128, .1); color: var(--ink-faint); }
+
+.libBtns { flex: none; display: flex; gap: 3px; }
+.libBtns button {
+  width: 26px; height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .16s, color .16s;
+}
+.libBtns button:hover { background: rgba(108, 86, 128, .08); color: var(--ink-soft); }
+.libBtns button.danger:hover { background: rgba(192, 115, 107, .13); color: var(--bad); }
+.libBtns button:disabled { opacity: .35; cursor: default; background: transparent; }
+.libBtns svg { width: 14px; height: 14px; }
+
+/* 进度条：点一下跳过去 */
+.libBar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(138, 107, 181, .14);
+  overflow: hidden;
+  cursor: default;
+}
+.libRow.playing .libBar { cursor: pointer; }
+.libFill { height: 100%; width: 0%; background: var(--accent); border-radius: 2px; }
+.libTimes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  margin-top: -4px;
+}
+
+#libEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+#libEmptyIcon { color: var(--accent-soft); font-size: 28px; line-height: 1; }
+#libEmpty b { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+#libEmpty span { font-size: 10.5px; line-height: 1.7; }
+
+#libFoot {
+  flex: none;
+  padding: 7px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+/* ===== 删录音 ===== */
+#delModal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(50, 36, 62, .32);
+  backdrop-filter: blur(3px);
+  animation: fadeIn .18s ease-out;
+}
+#delModal .mbox {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fdfaf7;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+  animation: popIn .24s var(--ease);
+}
+#delModal h3 {
+  flex: none;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  letter-spacing: .02em;
+}
+#delModal .hint {
+  flex: none;
+  margin-bottom: 11px;
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1.65;
+}
+#delPick { display: flex; flex-direction: column; gap: 6px; }
+#delPick label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .6);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+#delPick label.on { border-color: var(--accent-soft); background: rgba(138, 107, 181, .08); }
+#delPick input { margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+#delModal .mbtns {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 13px;
+}
+#delModal .mbtns button {
+  height: 29px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+  cursor: pointer;
+}
+#delModal .mbtns button.ghost {
+  background: transparent;
+  color: var(--ink2);
+  border: 1px solid var(--line);
+}
+#delModal .mbtns button.danger { background: linear-gradient(120deg, #b4644c, #c0736b); }
+#delModal .mbtns button:disabled { cursor: default; opacity: .5; }
+
+/* ===== 挑待办 ===== */
+#pickModal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(50, 36, 62, .32);
+  backdrop-filter: blur(3px);
+  animation: fadeIn .18s ease-out;
+}
+#pickModal .mbox {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fdfaf7;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+  animation: popIn .24s var(--ease);
+}
+#pickModal h3 {
+  flex: none;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  letter-spacing: .02em;
+}
+#pickModal .hint {
+  flex: none;
+  margin-bottom: 10px;
+  color: var(--ink-faint);
+  font-size: 11px;
+  line-height: 1.65;
+}
+#pickList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+#pickModal .mbtns {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+#pickModal .mbtns button {
+  height: 29px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  cursor: pointer;
+}
+#pickModal .mbtns button.ghost {
+  color: var(--ink2);
+  border: 1px solid var(--line);
+}
+#pickModal .mbtns button:disabled {
+  cursor: default;
+  opacity: .5;
+  filter: grayscale(.3);
+}
+
+/* 一条待办：方框 + 内容 */
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .7);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.pick:hover { background: #fff; border-color: rgba(138, 107, 181, .28); }
+.pick:has(input:checked) {
+  border-color: var(--accent-soft);
+  background: rgba(138, 107, 181, .07);
+}
+.pick input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.pickBody { flex: 1; min-width: 0; }
+.pickText {
+  font-size: 12.5px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.pickMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+/* 「像是你说的」只是个提示，故意做得轻，别让人以为已经选中了 */
+.mineTag {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(197, 138, 168, .16);
+  color: #a8698a;
+  font-size: 10px;
+}
+
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== 问问 ===== */
+#askPane { position: relative; }
+
+#askLog {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+
+/* 还没问过时的引导 */
+#askEmpty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 22px 40px;
+  text-align: center;
+  pointer-events: none;
+}
+#askEmpty .chips { pointer-events: auto; }
+#askIcon {
+  color: var(--accent);
+  font-size: 26px;
+  line-height: 1;
+  opacity: .8;
+}
+#askEmpty b { font-size: 13px; }
+#askHint {
+  font-size: 11px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+}
+#askEmpty .chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chipBtn {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(138, 107, 181, .22);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .8);
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .16s, border-color .16s;
+}
+.chipBtn:hover {
+  background: #fff;
+  border-color: var(--accent-soft);
+}
+
+/* 一问一答 */
+.askMsg { display: flex; }
+.askMsg.me { justify-content: flex-end; }
+.askMsg.ai { justify-content: flex-start; }
+
+.askBubble {
+  max-width: 88%;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.68;
+  word-break: break-word;
+}
+.askMsg.me .askBubble {
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.askMsg.ai .askBubble {
+  background: rgba(255, 255, 255, .82);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+.askBubble .askP { margin: 3px 0; }
+.askBubble .askP:first-child { margin-top: 0; }
+.askBubble .askP:last-child { margin-bottom: 0; }
+.askBubble .askLi {
+  position: relative;
+  margin: 3px 0;
+  padding-left: 11px;
+}
+.askBubble .askLi::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .72em;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+
+/* 等回答时的三个小点 */
+.dots { display: inline-flex; gap: 3px; align-items: center; height: 14px; }
+.dots i {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  animation: dotPulse 1.2s ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: .16s; }
+.dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes dotPulse {
+  0%, 60%, 100% { opacity: .35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* 输入栏 */
+#askBar {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line);
+}
+#askInput {
+  flex: 1;
+  min-width: 0;
+  max-height: 72px;
+  padding: 7px 10px;
+  border: 1px solid rgba(108, 86, 128, .18);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.55;
+  resize: none;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#askSend {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: filter .16s, opacity .16s;
+}
+#askSend:hover { filter: brightness(1.07); }
+#askSend:disabled { opacity: .5; cursor: default; }
+
+/* ===== 原文 ===== */
+/* 播放条：钉在原文列表上面，不跟着滚。
+   跟录音库那条是一套逻辑，只是排成一行、更窄 —— 原文才是主内容 */
+#rawPlayer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, .5);
+}
+#rawPlay {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 7px rgba(138, 107, 181, .22);
+  transition: transform .12s ease;
+}
+#rawPlay:active { transform: scale(.93); }
+#rawPlay svg { width: 12px; height: 12px; }
+
+#rawBar {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(138, 107, 181, .16);
+  cursor: default;
+}
+#rawBar.seekable { cursor: pointer; }
+#rawFill {
+  height: 100%;
+  width: 0%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+#rawTime {
+  flex: none;
+  font-size: 10px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 正在念的那一句：左边一道淡紫竖线，底色轻一点。
+   不抢正文的颜色，只是让人一眼找到「现在听到这儿」 */
+.seg.cur {
+  background: rgba(138, 107, 181, .09);
+  box-shadow: inset 2px 0 0 rgba(138, 107, 181, .55);
+}
+.seg.cur .x { color: var(--ink); }
+/* 能点的句子：鼠标和时间戳一起变，别让人猜哪块能按。
+   .jumpable 挂在 #segList 上而不是每行 —— 行是转写过程中一句句加的，
+   等播放地址回来的那会儿行早就画好了，挂在容器上才能一次管全 */
+#segList.jumpable .seg { cursor: pointer; }
+#segList.jumpable .seg:hover .t { color: var(--accent); }
+
+#segList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+#segList::-webkit-scrollbar { width: 8px; }
+#segList::-webkit-scrollbar-thumb {
+  background: rgba(138, 107, 181, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.seg {
+  display: flex;
+  gap: 9px;
+  padding: 6px 6px;
+  border-radius: 9px;
+  transition: background .12s;
+}
+.seg:hover { background: rgba(108, 86, 128, .05); }
+
+/* 时间戳：一眼能找到「刚才说到哪儿」 */
+.seg .t {
+  flex: none;
+  width: 42px;
+  padding-top: 1px;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.seg .x {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.62;
+  word-break: break-word;
+}
+
+/* 说话人小标签：颜色由 JS 按编号刷，这里只管样子。
+   字号比正文再小一号、不占太多宽度 —— 它是辅助信息，
+   不该把文字挤到看不见 */
+.seg .who {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  font-size: 9.5px;
+  line-height: 1.55;
+  opacity: .78;
+  white-space: nowrap;
+}
+/* 刚转出来的那句，轻轻闪一下，让人知道在往前走 */
+.seg.new .x { animation: segIn .5s ease-out; }
+@keyframes segIn {
+  from { background: rgba(138, 107, 181, .16); }
+  to { background: transparent; }
+}
+
+/* ===== 底栏 ===== */
+#foot {
+  flex: none;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+/* ===== 出错 ===== */
+#err {
+  margin: 14px 14px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(192, 115, 107, .1);
+  border: 1px solid rgba(192, 115, 107, .22);
+  color: #a8544c;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+#err b { display: block; margin-bottom: 2px; }

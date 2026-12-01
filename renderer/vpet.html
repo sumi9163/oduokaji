@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>云养宠</title>
+<link rel="stylesheet" href="vpet.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+<script src="vpet-art.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">云养宠</span>
+    <button id="visitBtn" class="barBtn" title="好友和串门">
+      <span class="ic-slot" data-icon="users"></span><span>串门</span>
+      <span id="visitDot" class="dotBadge" hidden></span>
+    </button>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 好友 / 串门面板：点顶上的「串门」展开 -->
+  <section id="social" hidden>
+    <div class="sHead">
+      <b>好友</b>
+      <label class="sToggle" title="关掉以后，好友的宠物就进不来了">
+        <input id="allowVisit" type="checkbox">
+        <span>允许好友的宠物来串门</span>
+      </label>
+    </div>
+    <p class="hint" id="socialHint"></p>
+    <ul id="friendList"></ul>
+    <div class="sEmpty" id="friendEmpty">
+      <span class="ic-slot" data-icon="users"></span>
+      <p>还没有好友。在 Pak 聊天室里点在线的人就能加。</p>
+      <button id="openRoomBtn" class="ghost">打开聊天室</button>
+    </div>
+  </section>
+
+  <!-- 还没养：先挑一只 -->
+  <section id="adopt">
+    <div class="hero">
+      <div class="heroOrb" data-icon="paw"></div>
+      <div class="heroText">
+        <h2>领养一只小动物</h2>
+        <p>每天喂它吃饭、喝水、陪它玩，它就会慢慢长大。</p>
+      </div>
+    </div>
+
+    <!-- 还没养的时候也有宠物来串门：摆在领养页顶上，别让它在门口站着 -->
+    <div id="adoptVisitors" class="adoptVisitors" hidden></div>
+
+    <div id="kindTabs" class="kindTabs"></div>
+    <div id="variantGrid" class="variantGrid"></div>
+
+    <div class="nameRow">
+      <span class="ic-slot" data-icon="paw"></span>
+      <input id="petName" type="text" maxlength="10" placeholder="给它起个名字" autocomplete="off">
+      <button id="adoptGo">领养</button>
+    </div>
+    <p class="hint" id="adoptTip">挑好样子，起个名字，就可以带回家了。</p>
+  </section>
+
+  <!-- 养上了 -->
+  <section id="main" hidden>
+    <div class="scene" id="scene">
+      <div class="sky"><span class="cloud c1"></span><span class="cloud c2"></span></div>
+      <!-- 黄皮专用：暖阳小屋那张画。平时藏着（.sceneArt 默认 display:none），
+           场景带上 sunroom 这个类才露出来。见 vpet.css -->
+      <div class="sceneArt" id="sunroomArt" aria-hidden="true">
+        <!-- 暖阳小屋。
+             画的是下午的屋子：窗在左边，阳光斜着照进来落在地板上，
+             右边一盆绿植、墙上一张小画，中间空着 —— 那块地方留给黄皮。
+
+             为什么这么画：黄皮是奶黄色的小圆团，配暖色、亮一点的环境最搭。
+             屋里的东西都画得软、淡，颜色只比墙深一点点，跟猫的花园、龟的
+             池塘那种水彩感是一致的；对比一拉高，摆在一起就它一个扎眼。
+
+             这张画拆成几层，每层各贴住画面的一条边，而不是整张图硬塞进去：
+               墙 + 窗光   —— 铺满
+               窗          —— 贴着左上，按高度缩放（窗口拉宽，窗不该跟着变胖）
+               地板        —— 贴着底边
+               屋里的东西  —— 贴着右下
+             场景的宽高比从 1.0 到 5.0 都有人用（窗口能拉，默认那个窗口几乎是方的），
+             一张固定比例的图塞进去，不是地板被切掉就是窗户被切掉。分层以后
+             不管拉成什么样，屋子都是完整的。摆放见 vpet.css 的 .sceneArt -->
+        <svg class="wDefs" width="0" height="0" focusable="false" aria-hidden="true">
+          <defs>
+            <linearGradient id="wWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fdf8ea"/>
+              <stop offset=".55" stop-color="#fbf3e0"/>
+              <stop offset="1" stop-color="#f4e9d2"/>
+            </linearGradient>
+            <!-- 窗那边照过来的暖光，左上最亮 -->
+            <radialGradient id="wSun" cx=".17" cy=".1" r=".9">
+              <stop offset="0" stop-color="#fff8de" stop-opacity=".95"/>
+              <stop offset=".35" stop-color="#fff3cf" stop-opacity=".48"/>
+              <stop offset=".7" stop-color="#fdf0d8" stop-opacity=".16"/>
+              <stop offset="1" stop-color="#fdf0d8" stop-opacity="0"/>
+            </radialGradient>
+            <!-- 地板：越靠里越暗，越靠跟前越亮 -->
+            <linearGradient id="wFloor" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e3c79c"/>
+              <stop offset=".35" stop-color="#ecd3aa"/>
+              <stop offset="1" stop-color="#f7e6c8"/>
+            </linearGradient>
+            <!-- 窗外的天 -->
+            <linearGradient id="wGlass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#eaf6fd"/>
+              <stop offset=".7" stop-color="#e0f0fa"/>
+              <stop offset="1" stop-color="#e8f2e4"/>
+            </linearGradient>
+            <linearGradient id="wPot" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#eec49a"/>
+              <stop offset=".35" stop-color="#e3b287"/>
+              <stop offset="1" stop-color="#cf9a6d"/>
+            </linearGradient>
+            <linearGradient id="wLeaf" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#9dba83"/>
+              <stop offset=".55" stop-color="#b3cb98"/>
+              <stop offset="1" stop-color="#cfe0b6"/>
+            </linearGradient>
+            <radialGradient id="wRug" cx=".5" cy=".4" r=".62">
+              <stop offset="0" stop-color="#fbeedb"/>
+              <stop offset=".7" stop-color="#f6e4c9"/>
+              <stop offset="1" stop-color="#efd9ba"/>
+            </radialGradient>
+
+            <!-- 一片叶子：叶根在原点，往上偏右长。细长带弧，胖了就成了色块 -->
+            <path id="wLeafShape" d="M0 0 C 4 -13, 13 -21, 22 -23 C 20 -12, 11 -3, 0 0 Z"/>
+            <!-- 一盆叶子：从盆口散开往上长，长短角度全不一样。
+               排整齐了就成了梳子，所以故意有的垂、有的直、有的探到盆外 -->
+            <g id="wPlant">
+              <use href="#wLeafShape" transform="translate(-3 -2) rotate(-74) scale(.86)"/>
+              <use href="#wLeafShape" transform="translate(-2 -1) rotate(-46) scale(1.02)"/>
+              <use href="#wLeafShape" transform="translate(0 -3) rotate(-22) scale(.9)"/>
+              <use href="#wLeafShape" transform="translate(1 -4) rotate(-4) scale(1.12)"/>
+              <use href="#wLeafShape" transform="translate(3 -2) rotate(20) scale(1)"/>
+              <use href="#wLeafShape" transform="translate(4 -1) rotate(44) scale(.88)"/>
+              <use href="#wLeafShape" transform="translate(5 0) rotate(68) scale(.78)"/>
+              <use href="#wLeafShape" transform="translate(1 -10) rotate(10) scale(.72)" opacity=".9"/>
+              <use href="#wLeafShape" transform="translate(-2 -8) rotate(-30) scale(.68)" opacity=".9"/>
+              <use href="#wLeafShape" transform="translate(3 -9) rotate(38) scale(.64)" opacity=".85"/>
+            </g>
+
+            <!-- 水彩的边都是软的。整层轻轻糊一下，硬边就化开了 -->
+            <filter id="wSoft" x="-20%" y="-12%" width="140%" height="124%">
+              <feGaussianBlur stdDeviation=".55"/>
+            </filter>
+            <!-- 窗外的景、远处的影子：糊得多一点，才像虚焦 -->
+            <filter id="wBlur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2.4"/>
+            </filter>
+          </defs>
+        </svg>
+
+        <!-- 1. 墙 + 窗光 -->
+        <svg class="wWall" viewBox="0 0 240 200" preserveAspectRatio="none" focusable="false">
+          <rect width="240" height="200" fill="url(#wWall)"/>
+          <!-- 阳光从左边窗子斜着扫过整面墙。
+               窗口拉得再宽，这道光也跟着铺满，中间不会剩一块死白的墙 -->
+          <g filter="url(#wBlur)">
+            <path d="M8 0 L46 0 L150 200 L96 200 Z" fill="#fff8e2" opacity=".5"/>
+            <path d="M50 0 L66 0 L172 200 L150 200 Z" fill="#fffdf4" opacity=".38"/>
+          </g>
+          <rect width="240" height="200" fill="url(#wSun)"/>
+          <!-- 墙裙：地板往上那一截比上面深一点，交界处压一道细线。
+               窗口拉得很宽时中间那一大片墙本来空得发慌，
+               有了这条横线就有了"房间"的结构，不是一块空白。
+               位置得在地板的上沿（140）以上，再往下就被地板盖住了 -->
+          <rect x="0" y="116" width="240" height="24" fill="#f3e6cd" opacity=".55"/>
+          <rect x="0" y="114" width="240" height="2.4" fill="#e2cfad" opacity=".5"/>
+          <rect x="0" y="116" width="240" height="1.6" fill="#fffdf6" opacity=".72"/>
+          <!-- 墙脚那道影：墙和地板之间得有点过渡，不然像两块纸拼的 -->
+          <rect x="0" y="132" width="240" height="8" fill="#e6d5b6" opacity=".3"/>
+        </svg>
+
+        <!-- 2. 窗：贴住左上。窗帘、窗棂、窗台，外面是虚掉的一点绿 -->
+        <svg class="wWin" viewBox="0 0 90 150" preserveAspectRatio="xMinYMin meet" focusable="false">
+          <!-- 窗外的景：一片天、一条树影，糊掉 -->
+          <g filter="url(#wBlur)">
+            <rect x="10" y="10" width="70" height="100" rx="2" fill="url(#wGlass)"/>
+            <ellipse cx="28" cy="96" rx="32" ry="24" fill="#cfe0c4" opacity=".8"/>
+            <ellipse cx="72" cy="102" rx="28" ry="20" fill="#c2d8b6" opacity=".7"/>
+            <ellipse cx="54" cy="26" rx="18" ry="10" fill="#ffffff" opacity=".85"/>
+          </g>
+          <!-- 窗棂：一竖一横 -->
+          <g stroke="#f7eedb" stroke-width="3.4" fill="none">
+            <path d="M45 10 V110"/>
+            <path d="M10 58 H80"/>
+          </g>
+          <!-- 窗框 -->
+          <rect x="10" y="10" width="70" height="100" rx="2"
+                fill="none" stroke="#e9dcc3" stroke-width="3.6"/>
+          <!-- 窗台 -->
+          <rect x="3" y="110" width="84" height="7" rx="2.4" fill="#fffaf0"/>
+          <rect x="3" y="115" width="84" height="2.2" rx="1.1" fill="#e6d9c0" opacity=".65"/>
+          <!-- 窗帘：两片软的，把窗框两边收一下 -->
+          <path d="M0 2 C 15 8, 20 52, 15 112 L0 112 Z" fill="#fffdf6" opacity=".93"/>
+          <path d="M90 2 C 75 8, 70 52, 75 112 L90 112 Z" fill="#fffdf6" opacity=".93"/>
+          <g stroke="#eaddc5" stroke-width="1" fill="none" opacity=".75">
+            <path d="M7 4 C 18 30, 18 80, 12 110"/>
+            <path d="M83 4 C 72 30, 72 80, 78 110"/>
+          </g>
+        </svg>
+
+        <!-- 3. 地板：木纹 + 地毯 + 窗户照进来的那块光 -->
+        <svg class="wFloor" viewBox="0 0 240 60" preserveAspectRatio="none" focusable="false">
+          <rect width="240" height="60" fill="url(#wFloor)"/>
+          <!-- 踢脚线：墙和地板的交界，一条亮线压一条影 -->
+          <rect x="0" y="0" width="240" height="4.2" fill="#fffbf1"/>
+          <rect x="0" y="4.2" width="240" height="1.8" fill="#d9bd92" opacity=".45"/>
+          <!-- 地板缝：横的几条，微微弯一点，别像尺子画的 -->
+          <g stroke="#d3b184" stroke-opacity=".42" stroke-width=".9" fill="none">
+            <path d="M0 15 C 80 13, 160 17, 240 14"/>
+            <path d="M0 29 C 80 31, 160 27, 240 30"/>
+            <path d="M0 44 C 80 42, 160 46, 240 43"/>
+          </g>
+          <!-- 竖着的拼缝，一段一段错开 -->
+          <g stroke="#d3b184" stroke-opacity=".28" stroke-width=".9" fill="none">
+            <path d="M38 15 V29"/><path d="M146 15 V29"/><path d="M212 15 V29"/>
+            <path d="M86 29 V44"/><path d="M186 29 V44"/>
+            <path d="M52 44 V60"/><path d="M124 44 V60"/><path d="M204 44 V60"/>
+          </g>
+          <!-- 窗户照进来的那块光：斜着铺在地板上。
+               边上一定要糊开 —— 一条笔直的斜边看着像贴了块胶带，
+               不是光 -->
+          <g filter="url(#wBlur)">
+            <path d="M0 2 L76 2 L134 60 L20 60 Z" fill="#fffaea" opacity=".5"/>
+            <path d="M0 2 L40 2 L84 60 L0 60 Z" fill="#fffdf4" opacity=".34"/>
+          </g>
+          <!-- 地毯：宠物站在这上头 -->
+          <ellipse cx="140" cy="38" rx="74" ry="19" fill="url(#wRug)"/>
+          <ellipse cx="140" cy="38" rx="74" ry="19" fill="none"
+                   stroke="#e7cba6" stroke-width="1.5" opacity=".7"/>
+          <ellipse cx="140" cy="38" rx="58" ry="13.5" fill="none"
+                   stroke="#efd8b8" stroke-width="1.1" opacity=".75"/>
+        </svg>
+
+        <!-- 4. 屋里的东西：墙上一张小画，下面一盆绿植。贴住右下 -->
+        <svg class="wRight" viewBox="0 0 80 200" preserveAspectRatio="xMaxYMax meet" focusable="false">
+          <!-- 小画：木框 + 一点颜色。有它，墙上才不是一块空板 -->
+          <g transform="translate(40 40)" opacity=".92">
+            <rect x="-16" y="-18" width="32" height="36" rx="2"
+                  fill="#fffaf0" stroke="#e2cfae" stroke-width="1.6"/>
+            <rect x="-11" y="-13" width="22" height="26" rx="1" fill="#f5e4c9"/>
+            <circle cx="-2" cy="-4" r="5" fill="#e9c79c"/>
+            <path d="M-11 8 q6 -6 11 -2 q5 4 11 0 v5 h-22 z" fill="#c9d8b4"/>
+          </g>
+          <!-- 盆栽 -->
+          <g transform="translate(40 168)">
+            <ellipse cx="0" cy="30" rx="19" ry="4" fill="#b08a5e" opacity=".16"/>
+            <!-- 花盆 -->
+            <path d="M-15 -6 H15 L11 26 Q10 29 7 29 H-7 Q-10 29 -11 26 Z" fill="url(#wPot)"/>
+            <rect x="-16" y="-9" width="32" height="4" rx="2" fill="#f0c9a2"/>
+            <!-- 叶子 -->
+            <g fill="url(#wLeaf)" transform="translate(0 -8)">
+              <use href="#wPlant"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+      <!-- 头顶说话的小气泡。状态不放在画面里，挪到下面的等级那一行 -->
+      <div class="bubble" id="bubble"></div>
+      <div class="petGlow"></div>
+      <div class="petWrap" id="petWrap"></div>
+      <!-- 来串门的宠物摆在这里。谁来了、叫什么，都挂在下面这一层里 -->
+      <div class="visitorLayer" id="visitorLayer"></div>
+      <!-- 点一下来客，就在它旁边弹出这三个小按钮（喂 / 喝水 / 揍） -->
+      <div class="vMenu" id="vMenu" hidden></div>
+      <div class="ground"></div>
+      <!-- 点一下宠物就能摸摸它，但光看画面看不出来，所以给个小手提示 -->
+      <div class="tapHint" id="tapHint" hidden>
+        <span class="tapHand" data-icon="hand"></span>
+        <span>点我摸摸</span>
+      </div>
+      <div class="fxLayer" id="fxLayer"></div>
+      <!-- 它出门了：这时候家里没有它，右上角挂一条「在谁家」+ 叫回来 -->
+      <div class="awayBar" id="awayBar" hidden>
+        <span class="awayText" id="awayText"></span>
+        <button id="recallBtn" class="awayBtn">叫回来</button>
+      </div>
+      <!-- 变身：点一下，桌面上那只就换成正在养的这只的样子 -->
+      <button id="lookBtn" class="lookBtn" title="让桌面上的桌宠变成它的样子">
+        <span class="ic-slot" data-icon="sparkle"></span><span id="lookText">变身</span>
+      </button>
+    </div>
+
+    <div class="headRow">
+      <div class="who">
+        <b id="petNameLabel"></b>
+        <span class="stageTag" id="stageLabel"></span>
+        <span class="stageDots" id="stageDots" title="成长阶段：亮几颗就是第几阶段"></span>
+      </div>
+      <button id="renameBtn" class="mini">改名</button>
+    </div>
+
+    <div class="lvRow">
+      <div class="lvTop">
+        <span id="lvText">Lv.1</span>
+        <span id="bondText">刚认识</span>
+      </div>
+      <div class="lvBar"><div id="lvFill"></div></div>
+    </div>
+
+    <!-- 状态面板：上面一行写现在的心情和该干嘛，下面四格是具体数值 -->
+    <div class="stats" id="stats">
+      <div class="statsHead">
+        <span class="sTitle">状态</span>
+        <span class="moodTag" id="moodTag"></span>
+      </div>
+      <div class="statGrid" id="statGrid"></div>
+      <p class="moodTip" id="moodTip"></p>
+    </div>
+
+    <div class="actions" id="actions"></div>
+
+    <div class="foot">
+      <span id="meta"></span>
+      <button id="resetBtn" class="mini">换一只</button>
+    </div>
+  </section>
+
+  <!-- 自己画的弹窗：Electron 里 window.prompt / confirm 用不了 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <p id="mMsg"></p>
+      <input id="mInput" type="text" maxlength="10" autocomplete="off" hidden>
+      <div class="mbtns">
+        <button id="mCancel" class="ghost">取消</button>
+        <button id="mOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vpet.js"></script>
+</body>
+</html>

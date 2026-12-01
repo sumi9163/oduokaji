@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- media-src 要放行 pak-audio:，不然录音库里的音频播不了 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' pak-audio: data:; style-src 'self' 'unsafe-inline'">
+<title>会议纪要</title>
+<link rel="stylesheet" href="asr.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+<script src="qr.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">会议纪要</span>
+    <button id="close" title="关闭" data-icon="close"></button>
+  </header>
+
+  <!-- 拖拽区：这是入口 -->
+  <div id="drop">
+    <div id="dropInner">
+      <span id="dropIcon" data-icon="mic"></span>
+      <b id="dropMain">把录音拖到这里</b>
+      <span id="dropSub">支持 wav / mp3 / m4a / webm，手机录的也行</span>
+      <div id="dropBtns">
+        <button id="pick" class="ghost">选个文件</button>
+        <button id="phoneBtn" class="ghost">用手机录</button>
+        <button id="libBtn" class="ghost">录音库</button>
+      </div>
+    </div>
+    <!-- 拖文件进来时盖在上面，不然看不出能放哪儿 -->
+    <div id="dropMask"><span>松手就行</span></div>
+  </div>
+
+  <!-- 手机录音：临时开一台小站，手机扫码进去录，录完自动回来转 -->
+  <div id="phonePane" hidden>
+    <div id="phoneHead">
+      <span id="phoneIcon" data-icon="phone"></span>
+      <b>用手机录</b>
+      <span class="grow"></span>
+      <button id="phoneClose" title="关掉" data-icon="close"></button>
+    </div>
+    <div id="phoneBody">
+      <div id="phoneWait">
+        <span class="spin"></span>
+        <span id="phoneWaitText">正在准备…</span>
+      </div>
+      <div id="phoneShow" hidden>
+        <canvas id="qrCanvas" width="200" height="200"></canvas>
+        <div id="phoneUrl"></div>
+        <div id="phoneSteps">
+          手机连<b>同一个 Wi-Fi</b>，扫码打开<br>
+          浏览器提示不安全时点<b>继续前往</b><br>
+          在手机上点录音，录完点上传
+        </div>
+      </div>
+      <div id="phoneErr" hidden></div>
+    </div>
+    <div id="phoneFoot">
+      <span id="phoneState">手机还没连上</span>
+      <span class="grow"></span>
+      <button id="phoneStopBtn" class="ghost" hidden>关掉手机录音</button>
+    </div>
+  </div>
+
+  <!-- 录音库：以前录过的都在这里，可以播放、删、重新转文字 -->
+  <div id="libPane" hidden>
+    <div id="libHead">
+      <span id="libIcon" data-icon="mic"></span>
+      <b>录音库</b>
+      <span id="libCount"></span>
+      <span class="grow"></span>
+      <button id="libClose" title="关掉" data-icon="close"></button>
+    </div>
+    <div id="libList"></div>
+    <div id="libEmpty" hidden>
+      <span id="libEmptyIcon" data-icon="mic"></span>
+      <b>还没有存过录音</b>
+      <span>拖一段进来，或者用手机录一段，都会自动存到这里</span>
+    </div>
+    <div id="libFoot">
+      <span id="libNote">录音存在这台电脑上，不会传出去。</span>
+    </div>
+  </div>
+
+  <!-- 下载 / 转写进度。平时藏着，干活时才出来 -->
+  <div id="prog" hidden>
+    <div id="progRow">
+      <span id="progText">准备中…</span>
+      <span id="progPct"></span>
+    </div>
+    <div id="pbar"><div id="pfill"></div></div>
+  </div>
+
+  <!-- 结果：纪要 / 原文两个页签 -->
+  <div id="result" hidden>
+    <div id="resultHead">
+      <span id="resultMeta"></span>
+      <div id="resultBtns">
+        <button id="copy" class="ghost" title="把当前这页复制走">复制</button>
+        <button id="save" class="ghost" title="存成 txt 文件">存成文件</button>
+        <button id="saveImg" class="ghost" disabled title="整理出纪要之后才能存成图">存成图</button>
+        <button id="again" class="ghost" title="换一段录音">换一段</button>
+      </div>
+    </div>
+
+    <div id="tabs">
+      <button class="tab on" data-tab="minutes">纪要</button>
+      <button class="tab" data-tab="ask">问问</button>
+      <button class="tab" data-tab="raw">原文</button>
+    </div>
+
+    <!-- 纪要：AI 整理出来的那份 -->
+    <div id="minutesPane" class="pane">
+      <div id="minutesEmpty">
+        <span id="minutesIcon" data-icon="sparkle"></span>
+        <b>整理成会议纪要</b>
+        <span id="minutesHint">把上面这段文字提炼成要点、决定和待办</span>
+        <button id="makeMinutes">整理一下</button>
+        <span id="minutesNote" hidden></span>
+      </div>
+      <!-- 两种看法：图文按块排，扫一眼就知道会开成什么样；
+           文本是 AI 原样的那份，想整段复制走就用它 -->
+      <div id="minutesModes" hidden>
+        <button class="mmode on" data-mode="visual">图文</button>
+        <button class="mmode" data-mode="text">文本</button>
+      </div>
+      <div id="minutesBody"></div>
+      <!-- 纪要底下一条窄栏：告诉用户里面有几条待办，能一键挑进待办清单 -->
+      <div id="minutesFoot" hidden>
+        <span id="todoCount"></span>
+        <span class="grow"></span>
+        <button id="openTodos" class="ghost" hidden>去看看</button>
+        <button id="toTodos">存进待办</button>
+      </div>
+    </div>
+
+    <!-- 问问：就着这场会的内容提问，答案只从录音里找 -->
+    <div id="askPane" class="pane" hidden>
+      <div id="askLog"></div>
+      <div id="askEmpty">
+        <span id="askIcon" data-icon="chat"></span>
+        <b>就这场会问点什么</b>
+        <span id="askHint">AI 只按录音里说过的回答，没说的会说不知道</span>
+        <div class="chips">
+          <button class="chipBtn" data-q="这场会定了哪些事？">定了哪些事</button>
+          <button class="chipBtn" data-q="有哪些待办？谁负责？">有哪些待办</button>
+          <button class="chipBtn" data-q="有没有提到时间节点？">时间节点</button>
+          <button class="chipBtn" data-q="有没有还没定下来的问题？">没定的事</button>
+        </div>
+      </div>
+      <div id="askBar">
+        <textarea id="askInput" rows="1" placeholder="就这场会问点什么…" autocomplete="off"></textarea>
+        <button id="askSend" title="发送" data-icon="send"></button>
+      </div>
+    </div>
+
+    <!-- 原文：逐句 + 时间戳。上面钉一条播放条，一边听一边对字 -->
+    <div id="rawPane" class="pane" hidden>
+      <div id="rawPlayer" hidden>
+        <button id="rawPlay" title="播放" data-icon="play"></button>
+        <div id="rawBar"><div id="rawFill"></div></div>
+        <span id="rawTime">0:00 / 0:00</span>
+      </div>
+      <div id="segList"></div>
+    </div>
+  </div>
+
+  <footer id="foot">
+    <span id="footNote">录音只在本机转文字，不会传出去。</span>
+  </footer>
+
+  <!-- 挑待办：纪要里的待办逐条列出来，用户自己勾哪几条是自己的活。
+       不替用户判断 —— 转写不知道谁说的，猜错了还看不出来 -->
+  <div id="pickModal" hidden>
+    <div class="mbox">
+      <h3>哪几条是你自己的活？</h3>
+      <div class="hint">会上说的事不一定都归你。勾上要放进待办清单的，没勾的不会存。</div>
+      <div id="pickList"></div>
+      <div class="mbtns">
+        <button id="pickCancel" class="ghost">取消</button>
+        <button id="pickOk">存入勾选的 0 条</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删录音：问一句文字留不留。
+       多数人清空间想清的是录音，不是自己开会记下来的东西，所以默认留文字 -->
+  <div id="delModal" hidden>
+    <div class="mbox">
+      <h3>删掉这段录音？</h3>
+      <div class="hint" id="delDesc"></div>
+      <div id="delPick">
+        <label class="on" data-keep="1">
+          <input type="radio" name="delMode" value="1" checked>
+          <span><b>只删录音文件</b><br>转出来的文字和纪要留着</span>
+        </label>
+        <label data-keep="0">
+          <input type="radio" name="delMode" value="0">
+          <span><b>录音和文字一起删</b><br>删了就找不回来了</span>
+        </label>
+      </div>
+      <div class="mbtns">
+        <button id="delCancel" class="ghost">取消</button>
+        <button id="delOk">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 卡片怎么画、纪要怎么拆块，都在 card.js 里。
+     窗口这边只负责把数据凑齐，不重复写一套排版逻辑 ——
+     不然改了卡片，截图那边和界面这边就会慢慢长得不一样 -->
+<script src="card.js"></script>
+<script src="asr.js"></script>
+</body>
+</html>

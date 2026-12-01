@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 聊天图片是去房间服务器上取的（http://房主地址:端口/img/...），
+     所以 img-src 得放行 http。别的资源还是只认本地。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: http:; style-src 'self' 'unsafe-inline'">
+<title>Pak 聊天室</title>
+<link rel="stylesheet" href="room.css">
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <span id="title">Pak 聊天室</span>
+    <span id="who"></span>
+    <!-- 收起来：窗口藏起来，房间照常连着，桌宠头上会挂未读数。
+         想再打开点桌宠头上那个小气泡就行。 -->
+    <button id="min" title="收起来（房间不断开，随时能打开）" data-icon="chevron-down"></button>
+    <button id="close" title="关闭（会退出所有房间）" data-icon="close"></button>
+  </header>
+
+  <!-- 同时进着好几间房时，这里一排标签，点一下就切过去。
+       每间各自收消息、各自记未读，切过去不会丢记录。 -->
+  <div id="tabs" hidden></div>
+
+  <!-- 还没进房间时显示这个：开房间 / 找房间 -->
+  <section id="lobby">
+    <div class="lobbyHero">
+      <div class="heroOrb" data-icon="chat"></div>
+      <div class="heroText">
+        <h2>同一个网里，面对面聊</h2>
+        <p>自己开一间，或者搜一间。输个名字就能进去。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHead">
+        <span class="cIco" data-icon="door"></span>
+        <h3>开一个聊天室</h3>
+      </div>
+      <p class="hint tight">你当房主，同一个网里的人都能连进来。关了窗口房间就散了。</p>
+      <div class="row">
+        <input id="hostRoom" type="text" placeholder="房间名（别人搜到的名字）" autocomplete="off" maxlength="24">
+      </div>
+      <div class="row">
+        <input id="hostName" type="text" placeholder="你的名字（聊天时显示这个）" autocomplete="off" maxlength="20">
+      </div>
+      <div class="avLabel">你的头像</div>
+      <div id="hostAvatarPick"></div>
+      <p class="hint avEmpty" id="hostAvatarEmpty">还没有用过的头像，点下面传一张吧。</p>
+      <div class="row avBtns">
+        <button id="hostAvatarUpload" class="ghost"><span class="ic-slot" data-icon="image"></span>传一张新头像</button>
+        <button id="hostAvatarSnip" class="ghost"><span class="ic-slot" data-icon="camera"></span>截图</button>
+        <input id="hostAvatarFile" type="file" accept="image/*" hidden>
+      </div>
+      <p class="hint avDropTip">也可以把图片直接拖到这里</p>
+      <div class="row btns">
+        <button id="hostBtn"><span class="ic-slot" data-icon="sparkle"></span>开聊天室</button>
+      </div>
+      <p class="hint" id="hostTip"></p>
+      <!-- 别人连不进来时最常见的原因是防火墙。这个按钮点了会弹一次系统确认框，
+           同意之后才真的放行，程序不会自己偷偷改。 -->
+      <details id="fwBox">
+        <summary>别人连不进来？</summary>
+        <p class="hint">多半是 Windows 防火墙把「听」的那一头挡了。点下面的按钮放行一次，以后就不用再点。</p>
+        <div class="row">
+          <button id="fwBtn" class="ghost">放行防火墙</button>
+        </div>
+        <p class="hint" id="fwTip"></p>
+      </details>
+    </div>
+
+    <!-- 好友本：在聊天室里加过的人记在这台电脑上，房间关了也还在。
+         云养宠串门和右键菜单里的好友，读的都是这一份。 -->
+    <div class="card" id="myFriendsCard">
+      <div class="cardHead">
+        <span class="cIco" data-icon="heart"></span>
+        <h3>我的好友</h3>
+      </div>
+      <p class="hint tight">在聊天室里加过的好友都记在这台电脑上，房间关了也还在。</p>
+      <ul id="myFriends"></ul>
+      <p class="hint" id="myFriendsEmpty">还没有好友。进一个房间，点左边在线的人就能加。</p>
+    </div>
+
+    <div class="card">
+      <div class="cardHead">
+        <span class="cIco" data-icon="search"></span>
+        <h3>进别人的聊天室</h3>
+      </div>
+      <p class="hint tight">
+        点下面搜索，同一个网里开着的房间会自动列出来，点一下就能进。<br>
+        <b>第一次进要注册一个账号</b>（用户名 + 密码），之后用同一个账号登录就行。
+      </p>
+      <div class="row btns">
+        <button id="scanBtn"><span class="ic-slot" data-icon="search"></span>搜索房间</button>
+      </div>
+      <ul id="found"></ul>
+      <p class="hint" id="scanTip"></p>
+      <!-- 连过的房间：搜不到的时候还能点它直接连。
+           隔壁网段的房间（广播过不去）就靠这块。 -->
+      <div id="knownBox" hidden>
+        <div class="knownHead">连过的房间</div>
+        <ul id="knownList"></ul>
+        <p class="hint tight">这些是手动连成功过的地址，搜索时会一起去敲，跨网段也能找到。</p>
+      </div>
+      <details id="manualBox">
+        <summary>搜不到？手动填地址</summary>
+        <div class="row">
+          <input id="manualUrl" type="text" placeholder="例如 172.16.51.94:47800" autocomplete="off">
+        </div>
+        <div class="row">
+          <button id="manualGo" class="ghost"><span class="ic-slot" data-icon="chevron-right"></span>连这个地址</button>
+        </div>
+      </details>
+
+      <!-- 隔壁网段：公司里常常 51 段、40 段各一堆电脑，
+           广播过不了路由器，所以得明确告诉程序「那边也要扫」。
+           填过一次就记住，以后每次搜索自动扫。 -->
+      <details id="subnetBox">
+        <summary>隔壁网段也要搜？</summary>
+        <p class="hint">搜索会自动问你附近的三十多段（包括 40、50、100 这些常见的），所以一般不用填。只有当同事在更远的网段、自动搜不到时，才需要在这儿补上他那一段。填过一次就记住。</p>
+        <div class="row">
+          <input id="subnetInput" type="text" placeholder="例如 172.16.40" autocomplete="off">
+        </div>
+        <div class="row btns">
+          <button id="subnetAdd" class="ghost">加上这段</button>
+        </div>
+        <ul id="subnetList"></ul>
+        <p class="hint" id="subnetTip"></p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 进房间要填用户名密码。第一次来的人在这里注册。 -->
+  <section id="auth" hidden>
+    <div class="authHero">
+      <div class="heroOrb" data-icon="key"></div>
+      <div class="heroText">
+        <h2>进房间</h2>
+        <p id="authRoom"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <!-- 登录 / 注册 两个页签，一眼就能看见还有「注册」这条路 -->
+      <div id="authTabs">
+        <button id="tabLogin" class="tab on">登录</button>
+        <button id="tabReg" class="tab">注册新账号</button>
+      </div>
+      <div class="row"><input id="authName" type="text" placeholder="用户名" autocomplete="off" maxlength="20"></div>
+      <div class="row"><input id="authPass" type="password" placeholder="密码（至少 4 位）" autocomplete="off"></div>
+
+      <!-- 头像：从「用过的头像」里挑一个，或者传一张新的。
+           传的方式有三种：选文件、截一块屏幕、直接把图拖进来。 -->
+      <div id="avatarBox">
+        <div class="avLabel">选个头像</div>
+        <div id="avatarPick"></div>
+        <p class="hint avEmpty" id="avatarEmpty">还没有用过的头像，点下面传一张吧。</p>
+        <div class="row avBtns">
+          <button id="avatarUpload" class="ghost"><span class="ic-slot" data-icon="image"></span>传一张新头像</button>
+          <button id="avatarSnip" class="ghost"><span class="ic-slot" data-icon="camera"></span>截图</button>
+          <input id="avatarFile" type="file" accept="image/*" hidden>
+        </div>
+        <p class="hint avDropTip">也可以把图片直接拖到这里</p>
+      </div>
+
+      <p class="hint err" id="authErr"></p>
+      <div class="row btns">
+        <button id="authGo">进去</button>
+        <button id="authBack" class="ghost">返回</button>
+      </div>
+      <p class="hint" id="authTip"></p>
+    </div>
+  </section>
+
+  <!-- 进房间后的聊天界面 -->
+  <section id="chat" hidden>
+    <div id="side">
+      <div class="sideTitle"><span class="ic-slot" data-icon="users"></span>在线 <span id="userCount" class="pill">0</span></div>
+      <ul id="users"></ul>
+
+      <!-- 好友：点一个人就进私聊。上面那截是还没处理的申请。 -->
+      <div class="sideTitle"><span class="ic-slot" data-icon="heart"></span>好友 <span id="friendCount" class="pill">0</span></div>
+      <div id="reqBox" hidden>
+        <div class="reqHint">想加你为好友</div>
+        <ul id="reqList"></ul>
+      </div>
+      <ul id="friends"></ul>
+      <p class="hint sideEmpty" id="friendEmpty">还没有好友。点在线名单里的人，就能加他。</p>
+
+      <div id="hostBox" hidden>
+        <div class="sideTitle"><span class="ic-slot" data-icon="wifi"></span>房间地址</div>
+        <div id="hostAddr"></div>
+        <div class="row btns">
+          <button id="copyAddr" class="ghost"><span class="ic-slot" data-icon="copy"></span>复制地址</button>
+        </div>
+        <div class="hint" id="copyTip">把这个地址发给同事，他们在「搜不到？手动填地址」里粘上就能连</div>
+
+        <!-- 分享新版本：房主把安装包丢进这个文件夹，房间里的人就会收到更新提示 -->
+        <div class="sideTitle upTitle"><span class="ic-slot" data-icon="download"></span>分享新版本</div>
+        <p class="hint tight" id="upHostTip">把新安装包放进这个文件夹，连在这间房的人就会看到更新提示。</p>
+        <div class="row btns">
+          <button id="upOpenDir" class="ghost"><span class="ic-slot" data-icon="inbox"></span>打开文件夹</button>
+          <button id="upRescan" class="ghost">重新检查</button>
+        </div>
+        <p class="hint" id="upHostNow"></p>
+      </div>
+      <div id="sideActs">
+        <button id="exportBtn" class="ghost" hidden><span class="ic-slot" data-icon="download"></span>导出聊天记录</button>
+        <button id="clearBtn" class="ghost" hidden><span class="ic-slot" data-icon="trash"></span>清空聊天记录</button>
+        <button id="leaveBtn" class="ghost"><span class="ic-slot" data-icon="logout"></span>退出这间房</button>
+        <button id="newRoomBtn" class="ghost"><span class="ic-slot" data-icon="plus"></span>再进一间</button>
+      </div>
+    </div>
+
+    <div id="main">
+      <!-- 私聊时顶上的横条：告诉你在跟谁聊，右边能退回大厅 -->
+      <div id="dmBar" hidden>
+        <span class="ic-slot" data-icon="chat"></span>
+        <span id="dmWho"></span>
+        <span id="dmOff" class="dmOff" hidden>不在线</span>
+        <button id="dmBack" class="ghost">回大厅</button>
+      </div>
+      <!-- 房主那边有新版本时挂在这儿。点一下就下、下完就装 -->
+      <div id="upBar" hidden>
+        <span class="ic-slot" data-icon="download"></span>
+        <span id="upText"></span>
+        <span id="upProg"></span>
+        <button id="upGo" class="ghost">更新</button>
+      </div>
+      <ul id="msgs"></ul>
+      <!-- 表情包面板：从发消息那栏的笑脸按钮点开，收在输入框上面 -->
+      <div id="stkPanel" hidden>
+        <div class="stkHead">
+          <span class="stkTitle"><span class="ic-slot" data-icon="smile"></span>表情包</span>
+          <button id="stkAdd" class="ghost" title="从电脑里挑一张图加进来"><span class="ic-slot" data-icon="plus"></span>加一张</button>
+          <button id="stkClose" class="ghost stkX" title="收起">×</button>
+        </div>
+        <div id="stkGrid"></div>
+        <p class="hint" id="stkEmpty" hidden>还没有表情。<br>点「加一张」从电脑里挑，或者在聊天里对着别人发的图点右下角那个小箭头存下来。</p>
+        <input id="stkFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <div id="composer">
+        <button id="stkBtn" class="ghost" title="表情包"><span class="ic-slot" data-icon="smile"></span></button>
+        <button id="imgBtn" class="ghost" title="发图片"><span class="ic-slot" data-icon="image"></span></button>
+        <button id="snipBtn" class="ghost" title="截图发到聊天里"><span class="ic-slot" data-icon="camera"></span></button>
+        <input id="imgFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <input id="msgInput" type="text" placeholder="说点什么…" autocomplete="off" maxlength="1000">
+        <button id="sendBtn" title="发送"><span class="ic-slot" data-icon="send"></span><span class="sendLabel">发送</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 传头像时的裁剪界面：自己拖、自己缩，选哪块当头像 -->
+  <div id="cropMask" hidden>
+    <div id="cropBox">
+      <h3><span class="ic-slot" data-icon="crop"></span>调整头像</h3>
+      <p class="hint">拖动图片挪位置，滚轮或下面的滑块缩放。方框里就是头像的样子。</p>
+      <canvas id="cropView" width="220" height="220"></canvas>
+      <div class="row zoomRow">
+        <span class="zoomIcon">小</span>
+        <input id="cropZoom" type="range" min="1" max="4" step="0.01" value="1">
+        <span class="zoomIcon">大</span>
+      </div>
+      <div class="row">
+        <button id="cropOk">就用这张</button>
+        <button id="cropCancel" class="ghost">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 拖着图片进窗口时亮起来，告诉用户「松手就能当头像」 -->
+  <div id="dropMask" hidden>
+    <div class="dropBox">
+      <span class="ic-slot" data-icon="image"></span>
+      <b>松手，用它当头像</b>
+      <span class="dropSub">支持 png / jpg / webp / bmp</span>
+    </div>
+  </div>
+
+  <!-- 自己画的弹窗。Electron 里 window.confirm / alert 是**用不了**的（会直接报错），
+       所以「清空聊天记录」的确认和失败提示都得用这个。 -->
+  <div id="modal" hidden>
+    <div class="mbox">
+      <p id="mMsg"></p>
+      <div class="mbtns">
+        <button id="mCancel" class="ghost">取消</button>
+        <button id="mOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="room.js"></script>
+</body>
+</html>

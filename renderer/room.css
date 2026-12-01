@@ -1,0 +1,1228 @@
+/* ============================================================
+   Pak 聊天室窗口
+   ------------------------------------------------------------
+   三块界面：大厅（开/找房间）→ 登录 → 聊天。
+   大厅走「卡片 + 图标标题」，聊天走「左边在线名单 + 右边气泡」，
+   跟微信那种熟悉的布局靠拢，但配色还是暖米色这一套。
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* 带 hidden 的元素一律藏起来。
+   下面有些地方给同一个元素写了 display:flex 之类的，优先级比浏览器默认的
+   「hidden 就隐藏」高，会把 hidden 顶掉 —— 结果该藏的没藏住，全叠在一起。
+   加这条 !important 兜底，谁都顶不掉。 */
+[hidden] { display: none !important; }
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  overflow: hidden;
+}
+
+/* ---------- 顶栏（无边框窗口，自己画一个） ---------- */
+#bar {
+  -webkit-app-region: drag;
+  flex: 0 0 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  background: rgba(255, 255, 255, .62);
+  border-bottom: 1px solid var(--line);
+}
+#title { font-weight: 700; font-size: 13px; letter-spacing: .02em; }
+#who {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink3);
+  font-size: 11px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#close, #min {
+  -webkit-app-region: no-drag;
+  width: 28px; height: 28px;
+  border: 0; border-radius: 9px;
+  background: transparent;
+  color: var(--ink2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+#min:hover { background: rgba(138, 107, 181, .12); color: var(--accent-deep); }
+#close:hover { background: rgba(192, 115, 107, .14); color: var(--bad); }
+
+/* ---------- 多房间标签 ----------
+   同时进着两间以上才出现。每间一个标签，右边挂未读数，
+   点一下切过去；标签上的 × 是退出那一间。 */
+#tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, .34);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+#tabs .tabRoom {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  height: 26px;
+  padding: 0 6px 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .55);
+  color: var(--ink2);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+#tabs .tabRoom:hover { background: #fff; border-color: var(--line); }
+#tabs .tabRoom.on {
+  background: rgba(138, 107, 181, .13);
+  border-color: rgba(138, 107, 181, .28);
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+#tabs .trName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tabs .trDot { flex: none; font-size: 9px; color: var(--bad); }
+#tabs .trNum {
+  flex: none;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+#tabs .trX {
+  flex: none;
+  width: 15px; height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .5;
+}
+#tabs .trX:hover { opacity: 1; background: rgba(192, 115, 107, .16); color: var(--bad); }
+
+/* ---------- 小图标统一尺寸 ---------- */
+.ic-slot {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+button .ic-slot { margin-right: 5px; font-size: 13px; }
+.cardHead .cIco {
+  flex: none;
+  width: 26px; height: 26px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  color: var(--accent-deep);
+  background: linear-gradient(135deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .16));
+}
+
+/* ---------- 大厅 / 登录页顶上的引导条 ---------- */
+#lobby {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lobbyHero, .authHero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(255, 255, 255, .9), transparent 60%),
+    linear-gradient(120deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .14));
+  border: 1px solid rgba(138, 107, 181, .18);
+}
+.heroOrb {
+  flex: none;
+  width: 42px; height: 42px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bb5, #c58aa8);
+  box-shadow: 0 8px 18px rgba(138, 107, 181, .28);
+}
+.heroText { min-width: 0; }
+.heroText h2 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.heroText p {
+  color: var(--ink2);
+  font-size: 12px;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px 14px;
+  box-shadow: 0 6px 22px rgba(90, 60, 120, .05);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cardHead h3 { font-size: 13px; font-weight: 700; }
+
+.hint { color: var(--ink2); font-size: 12px; line-height: 1.6; margin-top: 8px; }
+.hint.tight { margin-top: 0; margin-bottom: 9px; }
+.hint.err { color: #b8545e; }
+.hint.ok { color: #3f8a61; }
+.row { display: flex; gap: 8px; margin-top: 9px; }
+.row.btns { margin-top: 12px; }
+
+/* ---------- 输入框 ---------- */
+input[type=text], input[type=password] {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(108, 86, 128, .18);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  background: rgba(255, 255, 255, .78);
+  color: inherit;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+input::placeholder { color: #b3aab9; }
+input:hover { border-color: rgba(138, 107, 181, .3); }
+input:focus { background: #fff; }
+
+button {
+  height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button.ghost { background: rgba(255, 255, 255, .72); color: var(--ink2); }
+button:disabled { opacity: .5; cursor: default; }
+
+/* ---------- 搜到的房间 ---------- */
+#found { list-style: none; margin-top: 10px; }
+#found li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  margin-bottom: 6px;
+  background: rgba(255, 255, 255, .6);
+  cursor: pointer;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+#found li:hover {
+  background: #fff;
+  border-color: rgba(138, 107, 181, .3);
+  transform: translateX(2px);
+}
+/* 左边一颗「在线」小灯 */
+#found li::before {
+  content: '';
+  flex: none;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px rgba(79, 154, 114, .16);
+}
+#found .rname { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#found .raddr { color: var(--ink3); font-size: 10.5px; flex: none; }
+#found li::after {
+  content: '';
+  flex: none;
+  width: 12px; height: 12px;
+  background: var(--ink3);
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* ---------- 连过的房间 ----------
+   跟上面「搜到的」长得像，但灯是灰的 —— 那只是「我去过」，
+   不代表人家现在开着。点了才去连。 */
+#knownBox { margin-top: 12px; }
+.knownHead {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink3);
+  letter-spacing: .04em;
+  margin-bottom: 6px;
+}
+#knownList { list-style: none; }
+#knownList li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 11px;
+  margin-bottom: 5px;
+  background: rgba(255, 255, 255, .4);
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+#knownList li:hover { background: #fff; border-color: rgba(138, 107, 181, .3); }
+#knownList .kaddr {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 右边的小叉：这个地址不要了 */
+#knownList .kx {
+  flex: none;
+  width: 18px; height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .55;
+  transition: all .16s;
+}
+#knownList .kx:hover { opacity: 1; background: rgba(190, 90, 90, .12); color: #b45; }
+
+/* ---------- 隔壁网段 ---------- */
+#subnetList { list-style: none; margin-top: 8px; }
+#subnetList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-bottom: 5px;
+  background: rgba(255, 255, 255, .55);
+  font-size: 11.5px;
+  color: var(--ink2);
+}
+#subnetList .sname { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+/* 自动学到的网段标一下来源，用户才知道不是自己填的 */
+#subnetList .stag {
+  flex: none;
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(138, 107, 181, .13);
+  color: var(--accent-deep);
+}
+
+/* 「别人连不进来？」「搜不到？」这类折叠块 */
+details { margin-top: 10px; }
+details summary {
+  cursor: pointer;
+  color: var(--ink2);
+  font-size: 12px;
+  outline: none;
+  padding: 2px 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: color .18s;
+}
+details summary::-webkit-details-marker { display: none; }
+details summary::before {
+  content: '';
+  width: 10px; height: 10px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition: transform .18s var(--ease);
+}
+details[open] summary::before { transform: rotate(90deg); }
+details summary:hover { color: var(--accent-deep); }
+#fwBox { margin-top: 10px; }
+#manualBox { margin-top: 10px; }
+
+/* ---------- 登录 / 注册 ---------- */
+#auth { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+/* 两个页签：登录 / 注册新账号 */
+#authTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(108, 86, 128, .07);
+}
+#authTabs .tab {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+#authTabs .tab:hover { color: var(--ink); }
+#authTabs .tab.on {
+  background: #fff;
+  color: var(--accent-deep);
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .12);
+}
+
+/* ---------- 头像选择 ---------- */
+.avLabel { font-size: 12px; color: var(--ink2); margin: 11px 0 6px; font-weight: 600; }
+#avatarPick, #hostAvatarPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 4px;
+}
+.avEmpty { margin-bottom: 2px; }
+/* 「传一张新头像」和「截图」并排：两个都是入口，高度对齐，窄窗口自动换行 */
+.avBtns { flex-wrap: wrap; }
+.avBtns button { flex: 1 1 auto; justify-content: center; }
+.avDropTip { margin-top: 5px; font-size: 10.5px; color: var(--ink3); }
+/* 一个头像格子 = 圆形头像 + 右上角的删除小叉 */
+.avCell { position: relative; }
+.avOpt {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(108, 86, 128, .07);
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 2px;
+  display: block;
+  transition: border-color .18s, transform .18s;
+}
+.avOpt:hover { border-color: rgba(138, 107, 181, .35); transform: translateY(-1px); }
+.avOpt.on {
+  border-color: var(--accent);
+  background: rgba(138, 107, 181, .16);
+  box-shadow: 0 0 0 3px rgba(138, 107, 181, .14);
+}
+.avDel {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.avDel .ic { width: .75em; height: .75em; }
+.avCell:hover .avDel { display: flex; }
+.avDel:hover { background: #c0545e; }
+
+/* ---------- 头像裁剪 ---------- */
+#cropMask {
+  position: fixed;
+  inset: 0;
+  background: rgba(50, 36, 62, .5);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  animation: themeFade .18s ease-out;
+}
+#cropBox {
+  width: 272px;
+  background: #fdfaf7;
+  border-radius: 18px;
+  padding: 17px;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .32);
+  animation: themePop .26s var(--ease);
+}
+#cropBox h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+#cropBox h3 .ic-slot { color: var(--accent); }
+#cropView {
+  display: block;
+  margin: 10px auto 0;
+  width: 220px;
+  height: 220px;
+  border-radius: 12px;
+  background: rgba(108, 86, 128, .07);
+  box-shadow: inset 0 0 0 1px rgba(138, 107, 181, .2);
+  cursor: grab;
+  touch-action: none;
+}
+#cropView:active { cursor: grabbing; }
+.zoomRow { align-items: center; }
+.zoomIcon { font-size: 11px; color: var(--ink2); }
+#cropZoom {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+/* ---------- 拖图片进来当头像 ---------- */
+/* 只亮一层提示，不接鼠标事件（pointer-events:none）——
+   否则遮罩会挡住 drop 事件，松手反而收不到 */
+#dropMask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(60, 44, 78, .28);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: dropIn .14s ease-out;
+}
+#dropMask .dropBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 26px 40px;
+  border: 2px dashed rgba(138, 107, 181, .5);
+  border-radius: 18px;
+  background: rgba(253, 250, 247, .96);
+  box-shadow: 0 18px 44px rgba(50, 30, 70, .22);
+  color: var(--ink);
+}
+#dropMask .dropBox .ic { font-size: 30px; color: var(--accent); }
+#dropMask .dropBox b { font-size: 14px; letter-spacing: .02em; }
+#dropMask .dropSub { font-size: 11.5px; color: var(--ink3); }
+@keyframes dropIn { from { opacity: 0; } }
+
+/* ---------- 聊天主界面 ---------- */
+#chat { flex: 1; display: flex; min-height: 0; }
+
+#side {
+  flex: 0 0 124px;
+  display: flex;
+  flex-direction: column;
+  padding: 11px 9px;
+  background: rgba(255, 255, 255, .5);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.sideTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--ink3);
+  margin-bottom: 7px;
+}
+.sideTitle .ic-slot { font-size: 11px; }
+.sideTitle .pill {
+  margin-left: auto;
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .12);
+  color: var(--accent-deep);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+#users { list-style: none; margin-bottom: 13px; }
+#users li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 3px;
+  border-radius: 8px;
+  font-size: 12px;
+  overflow: hidden;
+}
+#users li.me { font-weight: 700; color: var(--accent-deep); background: rgba(138, 107, 181, .08); }
+#users .uname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 在线名单里的小头像 */
+.avMini {
+  flex: 0 0 auto;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(108, 86, 128, .09);
+}
+.avPh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: linear-gradient(135deg, rgba(138, 107, 181, .16), rgba(197, 138, 168, .16));
+}
+/* ---------- 好友 ---------- */
+.sideEmpty { font-size: 10.5px; line-height: 1.55; margin: 0 2px 12px; }
+#friends { list-style: none; margin-bottom: 13px; }
+#friends .friend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 3px;
+  border-radius: 8px;
+  font-size: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background .16s;
+}
+#friends .friend:hover { background: rgba(138, 107, 181, .09); }
+#friends .friend.on {
+  background: rgba(138, 107, 181, .14);
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+#friends .uname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 在线一颗绿点，不在线就是灰的 */
+#friends .dot {
+  flex: none;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #c3bcc9;
+}
+#friends .dot.on { background: var(--good); box-shadow: 0 0 0 2px rgba(79, 154, 114, .16); }
+/* 好友行末尾的删好友按钮：平时不占地方，鼠标移上去才出来 */
+#friends .friendDel {
+  display: none;
+  flex: none;
+  width: 15px; height: 15px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(108, 86, 128, .14);
+  color: var(--ink2);
+  font-size: 9px;
+}
+#friends .friendDel .ic { width: .8em; height: .8em; }
+#friends .friend:hover .friendDel { display: flex; }
+#friends .friend:hover .dot { display: none; }
+#friends .friendDel:hover { background: #c0545e; color: #fff; }
+/* 没读的私聊条数 */
+#friends .badge {
+  flex: none;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: #c0545e;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+/* 在线名单里「还不是好友」的那个小加号 */
+#users .addMini {
+  flex: none;
+  width: 15px; height: 15px;
+  margin-left: auto;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+  color: var(--accent-deep);
+  background: rgba(138, 107, 181, .14);
+}
+#users li:not(.me) { cursor: pointer; }
+#users li:not(.me):hover { background: rgba(138, 107, 181, .08); }
+
+/* 好友申请：名字 + 同意 / 拒绝两个小按钮 */
+#reqBox { margin-bottom: 9px; }
+.reqHint {
+  font-size: 10px;
+  color: var(--accent-deep);
+  margin: 0 2px 4px;
+  font-weight: 600;
+}
+#reqList { list-style: none; }
+#reqList .req {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 3px;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  background: rgba(138, 107, 181, .08);
+  font-size: 11.5px;
+}
+#reqList .rqName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.mini {
+  flex: none;
+  width: 19px; height: 19px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 10px;
+  background: rgba(255, 255, 255, .85);
+  color: var(--ink2);
+}
+button.mini .ic { width: .95em; height: .95em; }
+button.mini.ok { color: #3f8a61; }
+button.mini.ok:hover { background: #e6f4ec; }
+button.mini.no { color: #b8545e; }
+button.mini.no:hover { background: #f9e9eb; }
+
+/* ---------- 私聊顶栏 ---------- */
+#dmBar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: linear-gradient(120deg, rgba(138, 107, 181, .13), rgba(197, 138, 168, .12));
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-deep);
+}
+#dmBar .ic-slot { font-size: 12px; }
+#dmWho {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dmOff {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(108, 86, 128, .12);
+  color: var(--ink3);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 15px;
+}
+#dmBack {
+  margin-left: auto;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+#hostBox { margin-bottom: 12px; }
+#hostAddr {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 7px;
+  word-break: break-all;
+  white-space: pre-line;   /* 多个网卡地址一行一个 */
+  margin-bottom: 5px;
+  color: var(--accent-deep);
+}
+#hostBox .hint { font-size: 11px; }
+#hostBox .row.btns { margin-bottom: 4px; }
+#copyAddr { font-size: 11px; padding: 4px 10px; }
+
+/* 「分享新版本」那一小块：跟上面的房间地址隔开一条线，看着是两件事 */
+#hostBox .upTitle {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+#hostBox .upTitle .ic-slot { font-size: 11px; }
+#upOpenDir, #upRescan { font-size: 11px; padding: 4px 8px; }
+#upHostNow { color: var(--accent-deep); }
+#upHostNow.warn { color: #b8545e; }
+
+/* 聊天区顶上那条「有新版本」的横幅 */
+#upBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--accent-deep);
+  background: rgba(255, 240, 214, .92);
+  border-bottom: 1px solid var(--line);
+}
+#upBar .ic-slot { font-size: 12px; flex: none; }
+#upText { flex: 1; min-width: 0; }
+#upProg {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #8a7a5c;
+}
+#upBar button {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+#upBar button:disabled { opacity: .55; cursor: default; }
+
+/* 侧栏底部那几个按钮 */
+#sideActs {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#sideActs button {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-radius: 8px;
+  justify-content: flex-start;
+}
+#sideActs button .ic-slot { font-size: 11px; margin-right: 4px; }
+#sideActs #leaveBtn { color: #b8545e; }
+#sideActs #leaveBtn:hover { background: #f9e9eb; color: #a8464f; }
+
+#main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+#msgs {
+  flex: 1;
+  list-style: none;
+  overflow-y: auto;
+  padding: 14px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+#msgs .sys {
+  align-self: center;
+  max-width: 90%;
+  color: var(--ink3);
+  font-size: 10.5px;
+  text-align: center;
+  background: rgba(108, 86, 128, .09);
+  border-radius: 10px;
+  padding: 3px 10px;
+}
+/* 一条消息 = 头像 + 内容。自己的靠右，别人的靠左。 */
+#msgs .msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 90%;
+  animation: msgIn .22s var(--ease);
+}
+/* 连着几条都是同一个人说的，头像和名字只留第一条，看着不啰嗦 */
+#msgs .msg.cont { margin-top: -7px; }
+#msgs .msg.cont .avWrap { visibility: hidden; }
+#msgs .msg.cont .meta { display: none; }
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(5px); }
+}
+#msgs .msg.mine { align-self: flex-end; flex-direction: row; }
+#msgs .msg .body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#msgs .msg.mine .body { align-items: flex-end; }
+#msgs .msg .meta { font-size: 10.5px; color: var(--ink3); margin-bottom: 3px; }
+#msgs .msg .bubble {
+  padding: 7px 11px;
+  border-radius: 13px;
+  border-top-left-radius: 5px;
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(90, 60, 120, .05);
+  line-height: 1.55;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+#msgs .msg.mine .bubble {
+  background: linear-gradient(135deg, #8a6bb5, #a172b1);
+  color: #fff;
+  border-color: transparent;
+  border-top-left-radius: 13px;
+  border-top-right-radius: 5px;
+  box-shadow: 0 4px 12px rgba(138, 107, 181, .26);
+}
+/* 消息旁边的大头像 */
+#msgs .avWrap { flex: 0 0 auto; }
+#msgs .av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(108, 86, 128, .09);
+  display: block;
+}
+#msgs .avPh { font-size: 12px; }
+
+/* 图片气泡：图本身是主角，气泡的内边距收一收 */
+#msgs .msg .bubble.pic { padding: 4px; }
+#msgs .msg.mine .bubble.pic { background: rgba(255, 255, 255, .9); }
+.chatPic {
+  display: block;
+  max-width: 168px;
+  max-height: 168px;
+  border-radius: 9px;
+  object-fit: cover;
+  cursor: zoom-in;
+  background: rgba(108, 86, 128, .07);
+}
+.chatPic:hover { opacity: .93; }
+
+/* 图片外面包一层，好把「存为表情」那个小按钮摆在右下角 */
+.picWrap { position: relative; display: inline-block; line-height: 0; }
+.stkSave {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(40, 28, 48, .55);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease, background .15s ease;
+}
+.picWrap:hover .stkSave { opacity: 1; }
+.stkSave:hover { background: rgba(138, 107, 181, .92); }
+.stkSave:active { transform: scale(.92); }
+
+/* 表情：不套白色气泡，图本身就是全部内容，比照片小一号 */
+#msgs .msg .bubble.stk {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  line-height: 0;
+}
+.chatStk {
+  display: block;
+  max-width: 132px;
+  max-height: 132px;
+  object-fit: contain;
+  cursor: zoom-in;
+  -webkit-user-drag: none;
+}
+.chatStk:hover { opacity: .9; }
+#msgs .msg .bubble .cap {
+  padding: 5px 6px 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#msgs .msg.mine .bubble .cap { color: var(--ink); }
+
+/* 点开的大图现在由主进程单开一个窗口（renderer/imgview.*），
+   不在这个窗口里铺了 —— 这个窗口才四百来像素宽，铺出来也就那么点大。 */
+#msgs .msg.mine .avPh {
+  color: #fff;
+  background: linear-gradient(135deg, #c58aa8, #b07ba0);
+}
+
+/* ---------- 表情包面板 ----------
+   收在输入框上面，占一块固定的高度，别把聊天记录挤没了。 */
+#stkPanel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: rgba(255, 255, 255, .82);
+  border-top: 1px solid var(--line);
+  max-height: 190px;
+}
+#stkPanel .stkHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#stkPanel .stkTitle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+#stkPanel .stkTitle .ic-slot { font-size: 13px; color: var(--accent-deep); }
+#stkPanel #stkAdd {
+  height: 25px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-deep);
+  background: #fff;
+}
+#stkPanel #stkAdd .ic-slot { font-size: 11px; }
+#stkPanel #stkAdd:hover { background: #f6f0fb; }
+#stkPanel .stkX {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 9px;
+  color: var(--ink3);
+  background: transparent;
+}
+#stkPanel .stkX:hover { background: #f2ecf7; color: var(--ink); }
+#stkGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+  overflow-y: auto;
+  padding: 2px;
+}
+#stkGrid:empty { display: none; }
+.stkItem {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: none;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(108, 86, 128, .06);
+  cursor: pointer;
+  overflow: hidden;
+}
+.stkItem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.stkItem:hover { background: rgba(138, 107, 181, .16); }
+.stkItem:active { transform: scale(.95); }
+/* 删掉一张：平时藏着，鼠标移上去才露出来 */
+.stkItem .stkDel {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(60, 40, 70, .55);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.stkItem:hover .stkDel { opacity: 1; }
+.stkItem .stkDel:hover { background: rgba(200, 70, 85, .9); }
+#stkEmpty {
+  margin: 0;
+  padding: 8px 4px 2px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink3);
+}
+
+#composer {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(255, 255, 255, .68);
+  border-top: 1px solid var(--line);
+}
+#composer input { height: 36px; border-radius: 11px; }
+/* 表情 / 发图片 / 截图这三个按钮：只有图标，窄一点 */
+#composer #stkBtn,
+#composer #imgBtn,
+#composer #snipBtn {
+  width: 36px;
+  padding: 0;
+  flex: none;
+  font-size: 16px;
+  color: var(--accent-deep);
+}
+#composer #stkBtn:hover,
+#composer #imgBtn:hover,
+#composer #snipBtn:hover { background: #fff; }
+/* 面板开着的时候，按钮亮着，让人知道点哪儿能收起来 */
+#composer #stkBtn.on { background: #fff; box-shadow: inset 0 0 0 1.5px rgba(138, 107, 181, .45); }
+/* 正在截图时按钮按不动，灰一下，免得以为没反应 */
+#composer #snipBtn:disabled { opacity: .5; cursor: default; }
+#composer button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  flex: none;
+}
+#composer button .ic-slot { font-size: 13px; }
+
+/* 窗口本来就窄（默认 420），加上表情按钮以后输入框只剩六十来像素。
+   窄窗口里把「发送」两个字收成图标、三个小按钮再挤紧一点，
+   把宽度还给输入框 —— 打字的地方不能比按钮还小。 */
+@media (max-width: 520px) {
+  #composer { gap: 5px; padding: 10px 8px; }
+  #composer #stkBtn,
+  #composer #imgBtn,
+  #composer #snipBtn { width: 30px; font-size: 15px; }
+  #composer #sendBtn { width: 34px; padding: 0; font-size: 15px; }
+  #composer #sendBtn .sendLabel { display: none; }
+}
+
+/* ---------- 自己画的弹窗（Electron 里 window.confirm/alert 用不了） ---------- */
+#modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(50, 36, 62, .32);
+}
+#modal .mbox {
+  width: 310px;
+  max-width: calc(100vw - 40px);
+  background: #fdfaf7;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(50, 30, 70, .3);
+}
+#modal p { font-size: 13px; line-height: 1.65; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+#modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#modal .mbtns button { height: 31px; padding: 0 16px; font-size: 13px; }
+
+/* 窄窗口下按钮里的图标藏掉，字别挤成两行 */
+@media (max-width: 370px) {
+  button .ic-slot { display: none; }
+  #side { flex-basis: 108px; }
+}
+
+/* ---- 大厅里的「我的好友」卡 ----
+   这张卡读的是本机好友本，不是当前房间的名单。
+   房间关了也还在，所以没进房间的时候也能看到。 */
+#myFriends { list-style: none; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+#myFriends .myFriend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid transparent;
+}
+#myFriends .myFriend:hover { border-color: var(--line); background: rgba(255, 255, 255, .95); }
+#myFriends .mfAv {
+  flex: none;
+  width: 24px; height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f0e6f4, #e7e2f6);
+  color: var(--accent-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+#myFriends .mfName { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#myFriends .mfWhen { flex: none; font-size: 10px; color: var(--ink3); }
+#myFriends .mfDel {
+  flex: none;
+  width: 20px; height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: all .16s;
+}
+#myFriends .myFriend:hover .mfDel { opacity: 1; }
+#myFriends .mfDel:hover { background: rgba(192, 115, 107, .12); color: var(--bad); }

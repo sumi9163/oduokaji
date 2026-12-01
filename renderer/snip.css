@@ -1,0 +1,147 @@
+/* ============================================================
+   截屏选区
+   ------------------------------------------------------------
+   整屏截图铺满窗口，上面盖一层暗色；框出来的那一块把暗色挖掉，
+   看起来就像把菜单「擦亮」了。
+   ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #000;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+
+#shot {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* 暗色遮罩：用超大的内阴影把选中区域挖空，比四个 div 拼起来省事 */
+#shade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(24, 16, 32, .52);
+  transition: background .12s;
+}
+body.picking #shade,
+body.picked #shade { background: transparent; }
+
+#sel {
+  position: fixed;
+  pointer-events: none;
+  border: 1.5px solid #b79bdd;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow:
+    0 0 0 100vmax rgba(24, 16, 32, .52),
+    0 6px 26px rgba(20, 10, 30, .35);
+}
+
+/* 右上角标一下尺寸，框多大心里有数 */
+#sel .size {
+  position: absolute;
+  right: -1px;
+  top: -26px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(58, 42, 74, .9);
+  color: #f3ecfa;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+/* 顶部提示 */
+#hint {
+  position: fixed;
+  left: 50%;
+  top: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: rgba(40, 28, 54, .82);
+  color: #f6f1fb;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(8px);
+  animation: snipIn .22s ease-out;
+}
+#hint b { font-size: 14px; letter-spacing: .02em; }
+#hint span { font-size: 11.5px; color: rgba(246, 241, 251, .72); }
+#hint kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .16);
+  font-family: inherit;
+  font-size: 10.5px;
+}
+body.picking #hint { display: none; }
+
+/* 框完以后的确认条 */
+#bar {
+  position: fixed;
+  right: 30px;
+  bottom: 30px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 13px;
+  background: rgba(40, 28, 54, .86);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .32);
+  backdrop-filter: blur(8px);
+  animation: snipIn .18s ease-out;
+  cursor: default;
+}
+#bar button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .15s, background .15s, transform .12s;
+}
+#bar button:active { transform: scale(.97); }
+#bar #use {
+  background: linear-gradient(120deg, #8a6bb5, #a97bb2);
+  color: #fff;
+}
+#bar #use:hover { filter: brightness(1.08); }
+#bar button.ghost {
+  background: rgba(255, 255, 255, .12);
+  color: #efe8f7;
+}
+#bar button.ghost:hover { background: rgba(255, 255, 255, .2); }
+
+@keyframes snipIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+#bar { animation-name: snipUp; }
+@keyframes snipUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

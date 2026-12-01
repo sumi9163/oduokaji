@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>Pak Buddy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="fx"></div>
+    <div id="bubble"></div>
+    <!-- 聊天室收起来以后挂在这儿的小气泡：几间房、几条没看。
+         点一下就重新打开聊天室。 -->
+    <button id="roomBadge" type="button" hidden>💬</button>
+    <img id="pet" src="../assets/idle.png" alt="Pak Buddy" draggable="false">
+  </div>
+  <script src="icons.js"></script>
+  <script src="pet.js"></script>
+</body>
+</html>

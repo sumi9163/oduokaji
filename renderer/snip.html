@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>框选菜单</title>
+<link rel="stylesheet" href="snip.css">
+</head>
+<body>
+  <!-- 整屏截图铺底，上面盖一层暗色，选中的那块把暗色挖掉 -->
+  <img id="shot" alt="">
+  <div id="shade"></div>
+  <div id="sel" hidden>
+    <span class="size" id="selSize"></span>
+  </div>
+
+  <div id="hint">
+    <b>按住鼠标框出菜单</b>
+    <span>松开后点「用这块」 · <kbd>Esc</kbd> 取消</span>
+  </div>
+
+  <div id="bar" hidden>
+    <button id="again" class="ghost">重选</button>
+    <button id="use">用这块</button>
+  </div>
+
+  <script src="snip.js"></script>
+</body>
+</html>

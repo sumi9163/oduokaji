@@ -1,0 +1,408 @@
+/* ============================================================
+   右键菜单（自己画的，级联式）
+   ------------------------------------------------------------
+   系统原生菜单没法加动画，也不吃自定义图标，所以整个菜单自己画。
+
+   结构：左边一列是主面板，从弹出来到关掉一直钉在原地不动；
+   鼠标停在哪一项，右边就弹出下一层小面板，再深一层再往右弹一块。
+   这样不管点开多少层，左边那列一行都不会挪位置。
+
+   窗口是透明无边框的，每块卡片四周都留出 SHADOW 那么宽的地方画阴影。
+   ============================================================ */
+
+:root {
+  --ink: #3c3546;
+  --ink2: #6f6679;
+  --ink3: #9b93a3;
+  --line: rgba(108, 86, 128, .13);
+  --accent: #8a6bb5;
+  --accent-deep: #7a5fa8;
+  --accent-soft: #c9b4dc;
+  --bad: #c0736b;
+  --ease: cubic-bezier(.22, .8, .3, 1);
+  --shadow: 10px;
+  --panel-w: 248px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--ink);
+  font-size: 12.5px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- 一块面板 = 一张卡片 ---------- */
+.panel {
+  position: absolute;
+  width: var(--panel-w);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 10% 0%, rgba(246, 236, 243, .96) 0%, transparent 58%),
+    radial-gradient(110% 70% at 94% 6%, rgba(238, 234, 248, .96) 0%, transparent 60%),
+    linear-gradient(168deg, #fdf9f5 0%, #faf5f2 52%, #f7f3f9 100%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow:
+    0 2px 6px rgba(74, 52, 96, .1),
+    0 10px 26px rgba(74, 52, 96, .16),
+    0 22px 54px rgba(74, 52, 96, .12);
+  overflow: hidden;
+}
+
+/* 主面板弹出来：从鼠标那边稍微放大一点，别硬生生跳出来。
+   先暂停着，等菜单内容到了、知道鼠标在哪个角了，再放它播。 */
+#main {
+  transform-origin: var(--ox, 50%) var(--oy, 0%);
+  animation: sheetIn .16s var(--ease) both;
+  animation-play-state: paused;
+}
+#main.ready { animation-play-state: running; }
+@keyframes sheetIn {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+#main.out { animation: sheetOut .1s ease-in forwards; }
+@keyframes sheetOut {
+  to { opacity: 0; transform: scale(.98); }
+}
+
+/* 子面板：从靠主面板那边滑出来一点点。
+   往右弹就从左边滑入，往左弹反过来。 */
+.sub-panel {
+  animation: subIn .13s var(--ease) both;
+}
+.sub-panel.from-left { animation-name: subInLeft; }
+@keyframes subIn {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes subInLeft {
+  from { opacity: 0; transform: translateX(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 顶上那一块（只有主面板有） ---------- */
+#head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  outline: none;
+  /* 一层很淡的光，鼠标移上来会亮一点 */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0));
+  transition: background .2s var(--ease);
+}
+#head:hover,
+#head:focus-visible {
+  background: linear-gradient(180deg, rgba(201, 180, 220, .26), rgba(201, 180, 220, .1));
+}
+
+/* 头像：只取脑袋，不塞整只宠物。
+   42 像素的方框里塞整只宠物的话，脸只剩十几个像素，认不出是谁；
+   所以单独裁了一张「头 + 一点肩膀」的图（assets/avatar-head.png）。
+
+   框做成横的，是因为这只宠物的脑袋本来就是扁的（宽高比约 1.4:1）。
+   塞进正方形的话，上下会空出一大圈，脸反而显得小。
+   底色选中间的紫：底再亮，白壳就看不见了；底再暗，深紫面罩又糊进底里。 */
+.avatar {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #b096dc, #c79cc9);
+  box-shadow:
+    0 2px 7px rgba(93, 63, 138, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .34);
+  transition: box-shadow .22s var(--ease), filter .22s var(--ease);
+}
+/* 顶上一条很淡的高光，让这块小牌子有点厚度 */
+.avatar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 55%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.avatar img {
+  position: relative;
+  z-index: 1;
+  width: 54px;
+  height: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 1px 2px rgba(60, 40, 80, .22));
+  animation: avatarBob 4.2s ease-in-out infinite;
+}
+@keyframes avatarBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+/* 鼠标移上来：牌子亮一点、浮起来一点，像被叫醒了 */
+#head:hover .avatar,
+#head:focus-visible .avatar {
+  box-shadow:
+    0 4px 12px rgba(93, 63, 138, .3),
+    inset 0 1px 0 rgba(255, 255, 255, .44);
+  filter: brightness(1.05);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.who b {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  background: linear-gradient(100deg, #7a5fa8 10%, #b57f9c 55%, #7a5fa8 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleFlow 9s ease-in-out infinite;
+}
+@keyframes titleFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.who span {
+  font-size: 10.5px;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .18s;
+}
+#head:hover .who span { color: var(--accent-deep); }
+
+/* 右边那只小手：一直在轻轻点，就是「这里能点」的提示 */
+.tapHand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  color: var(--accent);
+  border-radius: 50%;
+  background: rgba(201, 180, 220, .22);
+  animation: handTap 2.1s ease-in-out infinite;
+  transform-origin: 50% 88%;
+  transition: background .18s, color .18s;
+}
+@keyframes handTap {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  38% { transform: translateY(-1.5px) rotate(3deg); }
+  68% { transform: translateY(0) rotate(-2deg); }
+}
+#head:hover .tapHand {
+  background: rgba(201, 180, 220, .42);
+  color: var(--accent-deep);
+}
+
+/* ---------- 列表 ---------- */
+#list,
+.sub-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 5px 0 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 107, 181, .22) transparent;
+}
+#list { flex: 1; }
+.sub-list { flex: 1; }
+#list::-webkit-scrollbar,
+.sub-list::-webkit-scrollbar { width: 7px; }
+#list::-webkit-scrollbar-thumb,
+.sub-list::-webkit-scrollbar-thumb {
+  background: rgba(138, 107, 181, .2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+#list::-webkit-scrollbar-thumb:hover,
+.sub-list::-webkit-scrollbar-thumb:hover { background: rgba(138, 107, 181, .36); background-clip: padding-box; }
+
+/* 分隔线 */
+.sep {
+  height: 1px;
+  margin: 5px 12px;
+  background: var(--line);
+}
+
+/* 一行 */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 31px;
+  margin: 0 5px;
+  padding: 0 9px;
+  border-radius: 9px;
+  cursor: pointer;
+  outline: none;
+  /* 悬停只淡入一层底色、换一下颜色，不做缩放和弹跳——
+     鼠标扫过去的时候整列是静的，只有颜色在变 */
+  transition: background-color .16s var(--ease);
+}
+.row .ico {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  font-size: 15px;
+  color: var(--ink3);
+  transition: color .16s;
+}
+.row .txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.row .txt b {
+  font-weight: 500;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .16s;
+}
+.row .txt small {
+  font-size: 10px;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+/* 右边：箭头 / 勾 / 圆点 */
+.row .mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: 11px;
+  color: var(--ink3);
+  transition: color .16s;
+}
+
+/* 鼠标移上来 / 键盘选中：只淡入一层淡紫底 */
+.row:hover,
+.row.on,
+.row.open-parent {
+  background-color: rgba(201, 180, 220, .26);
+}
+.row:hover .ico,
+.row.on .ico,
+.row.open-parent .ico { color: var(--accent); }
+.row:hover .txt b,
+.row.on .txt b,
+.row.open-parent .txt b { color: var(--accent-deep); }
+.row:hover .mark,
+.row.on .mark,
+.row.open-parent .mark { color: var(--accent); }
+
+/* 键盘上下选的时候，左边露出一条小竖条 */
+.row.on::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #a98ad0, #c58aa8);
+}
+
+/* 勾选 / 单选 */
+.row .mark .check {
+  color: var(--accent);
+  font-size: 12px;
+  animation: checkPop .18s var(--ease);
+}
+@keyframes checkPop {
+  from { transform: scale(.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.row .mark .dotOn {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #a98ad0, #c58aa8);
+  box-shadow: 0 0 0 2.5px rgba(169, 138, 208, .2);
+  animation: checkPop .18s var(--ease);
+}
+
+/* 不能点的项 */
+.row.disabled {
+  cursor: default;
+  opacity: .5;
+}
+.row.disabled:hover { background-color: transparent; }
+.row.disabled:hover .ico { color: var(--ink3); }
+.row.disabled:hover .txt b { color: inherit; }
+
+/* 退出这类危险操作：hover 变红 */
+.row.danger:hover,
+.row.danger.on {
+  background-color: rgba(224, 160, 158, .28);
+}
+.row.danger:hover .ico,
+.row.danger.on .ico { color: var(--bad); }
+.row.danger:hover .txt b,
+.row.danger.on .txt b { color: var(--bad); }
+.row.danger.on::before { background: linear-gradient(180deg, #d99b96, #c0736b); }
+
+/* Agent 状态那几行：前面用一个小符号（● ✓ ✕ ! Ⅱ）代替图标 */
+.row .ico.glyph {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 展开着的父项，箭头指右边，表示「旁边那块就是它的下一层」。
+   往左弹的时候整个翻过来。 */
+.row.open-parent .mark { color: var(--accent); }
+.row .mark.flip { transform: scaleX(-1); }
+.row.on .mark.flip,
+.row:hover .mark.flip { transform: scaleX(-1); }
+
+/* 系统关了动画就全停掉，只留静态排版 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #main { animation: none; opacity: 1; }
+}

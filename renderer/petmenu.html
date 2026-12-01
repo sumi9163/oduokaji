@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>Pak Buddy 菜单</title>
+<link rel="stylesheet" href="petmenu.css">
+<script src="icons.js"></script>
+</head>
+<body>
+  <!-- 窗口是透明的，每块卡片四周都留出画阴影的地方。
+       左边这块（主面板）从弹出来到关掉，位置一动不动；
+       子面板由 petmenu.js 建出来，摆在它右边。 -->
+  <div id="stage">
+    <div class="panel" id="main">
+      <!-- 顶上那一块：头像 + 名字 + 「点我」的小手 -->
+      <div id="head" role="button" tabindex="0">
+        <span class="avatar">
+          <img id="avatarImg" src="../assets/avatar-head.png" alt="" draggable="false">
+        </span>
+        <span class="who">
+          <b id="headTitle">Pak Buddy</b>
+          <span id="headHint">点我有彩蛋</span>
+        </span>
+        <span class="tapHand" data-icon="hand"></span>
+      </div>
+
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script src="petmenu.js"></script>
+</body>
+</html>

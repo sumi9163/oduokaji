@@ -1,0 +1,237 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  background: transparent;
+  color: var(--ink);
+  cursor: default;
+}
+
+/* ===== 标题栏 ===== */
+#bar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 14px;
+  background: rgba(255, 255, 255, .72);
+  border-bottom: 1px solid rgba(108, 86, 128, .12);
+  -webkit-app-region: drag;      /* 按住这里能拖窗口 */
+}
+#title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+#close {
+  width: 26px; height: 26px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink2);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background .12s ease, color .12s ease;
+}
+#close:hover { background: rgba(108, 86, 128, .1); color: var(--ink); }
+
+/* ===== 内容区 ===== */
+#body {
+  height: calc(100% - 38px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶部那行：分数 / 提示 / 重开 */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  min-height: 28px;
+}
+.head .stat {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.head .stat b { color: var(--accent-deep); }
+
+.btn {
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-deep);
+  background: rgba(138, 107, 181, .12);
+  border: 1px solid rgba(122, 95, 168, .2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .12s ease, transform .12s ease;
+}
+.btn:hover { background: rgba(138, 107, 181, .2); }
+.btn:active { transform: scale(.96); }
+.btn.ghost {
+  color: var(--ink2);
+  background: rgba(108, 86, 128, .08);
+  border-color: rgba(108, 86, 128, .14);
+}
+.btn.ghost:hover { background: rgba(108, 86, 128, .13); }
+
+/* ===== 记忆翻牌 ===== */
+.board {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 8px;
+}
+
+/* 翻牌用的 .card 是个按钮，不能套 theme.css 里那种「卡片」外观，
+   否则每张牌外面会多出一圈白底和阴影。这里用更具体的选择器顶回去。 */
+.board .card {
+  position: relative;
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 10px;
+  cursor: pointer;
+  perspective: 600px;
+}
+.card .inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transition: transform .34s cubic-bezier(.34, 1.3, .64, 1);
+  transform-style: preserve-3d;
+}
+.card.flipped .inner,
+.card.done .inner { transform: rotateY(180deg); }
+
+.card .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 背面：扣着的牌 */
+.card .back {
+  background: linear-gradient(145deg, #e9ddf4, #d6c4e8);
+  border: 1px solid rgba(122, 95, 168, .18);
+  box-shadow: 0 2px 6px rgba(90, 60, 120, .08);
+  font-size: 20px;
+  color: rgba(122, 95, 168, .7);
+}
+/* 正面：翻开后的角色姿势图 */
+.card .front {
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(108, 86, 128, .14);
+  transform: rotateY(180deg);
+  overflow: hidden;
+}
+.card .front img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.card.done { cursor: default; }
+.card.done .front {
+  background: rgba(79, 154, 114, .12);
+  border-color: rgba(79, 154, 114, .35);
+}
+.card:not(.done):not(.flipped):hover .back { filter: brightness(1.05); }
+
+/* ===== 打地鼠 ===== */
+.moleboard {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+  cursor: none;            /* 藏掉系统箭头，用下面的锤子代替 */
+}
+
+/* 跟着鼠标走的锤子。柄的底端对准光标，锤头在左上方 */
+#hammer {
+  position: fixed;
+  left: 0; top: 0;
+  width: 58px;
+  height: 58px;
+  margin: -50px 0 0 -8px;
+  pointer-events: none;    /* 别挡住底下的洞 */
+  z-index: 20;
+  transform-origin: 14% 86%;
+  transition: transform .07s ease-out;
+  display: none;
+  -webkit-user-drag: none;
+}
+#hammer.on { display: block; }
+/* 敲下去的那一下 */
+#hammer.swing { transform: rotate(-38deg) scale(.94); }
+
+.hole {
+  position: relative;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 12px;
+}
+/* 洞口 */
+.hole::after {
+  content: "";
+  position: absolute;
+  left: 8%; right: 8%; bottom: 6%;
+  height: 26%;
+  background: rgba(108, 86, 128, .12);
+  border-radius: 50%;
+}
+.hole img {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: 76%;
+  transform: translate(-50%, 110%);   /* 平时缩在洞里 */
+  transition: transform .16s cubic-bezier(.34, 1.4, .64, 1);
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.hole.up img { transform: translate(-50%, 0); }
+.hole.hit img { transform: translate(-50%, 0) scale(.86); }
+.hole.hit { background: rgba(79, 154, 114, .12); }
+
+/* ===== 结束浮层 ===== */
+.over {
+  position: absolute;
+  inset: 38px 0 0;
+  background: rgba(255, 255, 255, .93);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  backdrop-filter: blur(3px);
+}
+.over .big {
+  font-size: 34px;
+  line-height: 1;
+  color: #7d5fa8;
+}
+.over .big .ic { stroke-width: 1.5; }
+.over .line { font-size: 14px; font-weight: 600; color: var(--ink); }
+.over .sub { font-size: 12px; color: var(--ink2); }
+.over .row { display: flex; gap: 8px; margin-top: 4px; }
